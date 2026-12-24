@@ -146,7 +146,7 @@ export default function InvitePage() {
   return (
     <>
       <Head>
-        <title>You're Invited to {gathering.name} - Watcha Bringin</title>
+        <title>{`You're Invited to ${gathering.name} - Watcha Bringin`}</title>
         <meta
           name="description"
           content={`You're invited to ${gathering.name} on ${formatDate(gathering.date)} at ${gathering.time}. Join us in Watcha Bringin!`}
@@ -170,7 +170,7 @@ export default function InvitePage() {
         <div className="container mx-auto px-4 py-12 max-w-2xl">
           {/* Header */}
           <div className="text-center mb-8">
-            <h1 className="text-5xl font-bold text-gray-800 mb-2">🎉 You're Invited!</h1>
+            <h1 className="text-5xl font-bold text-gray-800 mb-2">🎉 You&apos;re Invited!</h1>
             <p className="text-xl text-gray-600">Join us in Watcha Bringin</p>
           </div>
 

@@ -2,6 +2,8 @@ import Head from 'next/head';
 import Hero from '../components/Hero';
 import Features from '../components/Features';
 import Screenshots from '../components/Screenshots';
+import SiteHeader from '../components/SiteHeader';
+import SiteFooter from '../components/SiteFooter';
 import {
   META_DESCRIPTION,
   SITE_NAME,
@@ -44,12 +46,16 @@ export default function Home() {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd) }}
         />
       </Head>
-      <main className="min-h-screen bg-gradient-to-b from-green-50 to-white">
+      <main className="site-home paper-grain">
+        <a className="skip-link" href="#download">
+          Skip to download
+        </a>
+        <SiteHeader />
         <Hero />
         <Features />
         <Screenshots />
+        <SiteFooter />
       </main>
     </>
   );
 }
-
