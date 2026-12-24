@@ -1,7 +1,7 @@
 import type { NextApiResponse } from 'next';
 import { getDb } from '../../../lib/db';
 import { withAuth, AuthenticatedRequest } from '../../../lib/middleware';
-import { uploadImage } from '../../../lib/cloudinary';
+import { deleteImages, uploadImage } from '../../../lib/cloudinary';
 import type { Gathering } from '../../../models/Gathering';
 import { GatheringCollection } from '../../../models/Gathering';
 import { canAccessGathering } from '../../../lib/access';
@@ -76,7 +76,18 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
         updateData.coverImage = imageUrl;
       }
       
-      await gatherings.updateOne(gatheringFilter, { $set: updateData });
+      // The pre-update document has the image this update actually replaced
+      const previous = await gatherings.findOneAndUpdate(
+        gatheringFilter,
+        { $set: updateData },
+        { returnDocument: 'before' }
+      );
+      if (updateData.coverImage !== undefined) {
+        // If the gathering was deleted meanwhile, it's the new image that's unused
+        await deleteImages([
+          previous ? previous.coverImage : updateData.coverImage,
+        ]);
+      }
       
       const updatedGathering = await gatherings.findOne(gatheringFilter);
       return res.status(200).json(updatedGathering);
@@ -92,12 +103,19 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       if (gathering.hostId.toString() !== req.userId) {
         return res.status(403).json({ error: 'Only the host can delete this gathering' });
       }
-      await gatherings.updateOne(gatheringFilter, {
-        $set: {
-          deletedAt: new Date(),
-          updatedAt: new Date(),
+      const deleted = await gatherings.findOneAndUpdate(
+        gatheringFilter,
+        {
+          $set: {
+            deletedAt: new Date(),
+            updatedAt: new Date(),
+            image: null,
+            coverImage: null,
+          },
         },
-      });
+        { returnDocument: 'before' }
+      );
+      await deleteImages([deleted?.image, deleted?.coverImage]);
       return res.status(200).json({ success: true });
     }
     

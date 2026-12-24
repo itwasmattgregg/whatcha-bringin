@@ -61,6 +61,12 @@ The API will run on `http://localhost:3000`
 Create the MongoDB indexes once per database with `npm run db:indexes`. It is
 safe to re-run.
 
+Uploaded photos are deleted from Cloudinary along with their gathering or
+account, or when a cover image is replaced. `npm run images:cleanup` lists
+photos that no gathering uses any more, such as ones left behind before this was
+added. Add `-- --delete` to delete them. Only run it with the environment that
+owns the Cloudinary account: photos belonging to any other database look unused.
+
 `npm test` needs `MONGODB_URI` and the other required variables set. It writes
 and deletes test records, so point it at a local or throwaway database.
 
