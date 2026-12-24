@@ -45,22 +45,25 @@ export function AnimatedBackground({ type, style }: AnimatedBackgroundProps) {
 
 // Confetti Background - Modern colorful falling confetti
 function ConfettiBackground({ style }: { style?: any }) {
-  const confettiPieces = Array.from({ length: 30 }, (_, i) => ({
-    animValue: new Animated.Value(0),
-    delay: i * 100,
-    left: `${(i * 13.7) % 100}%`,
-    color: [
-      '#FF6B9D',
-      '#4ECDC4',
-      '#FFE66D',
-      '#FF6B6B',
-      '#A8E6CF',
-      '#FFD93D',
-      '#95E1D3',
-      '#F38181',
-    ][i % 8],
-    size: 8 + (i % 5) * 4,
-  }));
+  // Kept in state so re-renders don't replace the running animations
+  const [confettiPieces] = React.useState(() =>
+    Array.from({ length: 30 }, (_, i) => ({
+      animValue: new Animated.Value(0),
+      delay: i * 100,
+      left: `${(i * 13.7) % 100}%`,
+      color: [
+        '#FF6B9D',
+        '#4ECDC4',
+        '#FFE66D',
+        '#FF6B6B',
+        '#A8E6CF',
+        '#FFD93D',
+        '#95E1D3',
+        '#F38181',
+      ][i % 8],
+      size: 8 + (i % 5) * 4,
+    }))
+  );
 
   React.useEffect(() => {
     const animations = confettiPieces.map((piece) =>
@@ -76,7 +79,9 @@ function ConfettiBackground({ style }: { style?: any }) {
         ])
       )
     );
-    Animated.parallel(animations).start();
+    const animation = Animated.parallel(animations);
+    animation.start();
+    return () => animation.stop();
   }, []);
 
   return (
@@ -119,13 +124,16 @@ function ConfettiBackground({ style }: { style?: any }) {
 
 // Stars Background - Modern twinkling stars
 function StarsBackground({ style }: { style?: any }) {
-  const stars = Array.from({ length: 50 }, (_, i) => ({
-    animValue: new Animated.Value(Math.random()),
-    left: `${(i * 7.3) % 100}%`,
-    top: `${(i * 11.7) % 100}%`,
-    size: 2 + (i % 3) * 2,
-    delay: i * 50,
-  }));
+  // Kept in state so re-renders don't replace the running animations
+  const [stars] = React.useState(() =>
+    Array.from({ length: 50 }, (_, i) => ({
+      animValue: new Animated.Value(Math.random()),
+      left: `${(i * 7.3) % 100}%`,
+      top: `${(i * 11.7) % 100}%`,
+      size: 2 + (i % 3) * 2,
+      delay: i * 50,
+    }))
+  );
 
   React.useEffect(() => {
     const animations = stars.map((star) =>
@@ -147,7 +155,9 @@ function StarsBackground({ style }: { style?: any }) {
         ])
       )
     );
-    Animated.parallel(animations).start();
+    const animation = Animated.parallel(animations);
+    animation.start();
+    return () => animation.stop();
   }, []);
 
   return (
@@ -193,30 +203,34 @@ function WavesBackground({ style }: { style?: any }) {
   const wave3 = React.useRef(new Animated.Value(0)).current;
 
   React.useEffect(() => {
-    Animated.loop(
-      Animated.timing(wave1, {
-        toValue: 1,
-        duration: 8000,
-        easing: Easing.linear,
-        useNativeDriver: false,
-      })
-    ).start();
-    Animated.loop(
-      Animated.timing(wave2, {
-        toValue: 1,
-        duration: 10000,
-        easing: Easing.linear,
-        useNativeDriver: false,
-      })
-    ).start();
-    Animated.loop(
-      Animated.timing(wave3, {
-        toValue: 1,
-        duration: 12000,
-        easing: Easing.linear,
-        useNativeDriver: false,
-      })
-    ).start();
+    const animations = [
+      Animated.loop(
+        Animated.timing(wave1, {
+          toValue: 1,
+          duration: 8000,
+          easing: Easing.linear,
+          useNativeDriver: false,
+        })
+      ),
+      Animated.loop(
+        Animated.timing(wave2, {
+          toValue: 1,
+          duration: 10000,
+          easing: Easing.linear,
+          useNativeDriver: false,
+        })
+      ),
+      Animated.loop(
+        Animated.timing(wave3, {
+          toValue: 1,
+          duration: 12000,
+          easing: Easing.linear,
+          useNativeDriver: false,
+        })
+      ),
+    ];
+    animations.forEach((animation) => animation.start());
+    return () => animations.forEach((animation) => animation.stop());
   }, []);
 
   const translateX1 = wave1.interpolate({
@@ -290,50 +304,54 @@ function GradientBackground({ style }: { style?: any }) {
   const anim3 = React.useRef(new Animated.Value(0)).current;
 
   React.useEffect(() => {
-    Animated.loop(
-      Animated.sequence([
-        Animated.parallel([
-          Animated.timing(anim1, {
-            toValue: 1,
-            duration: 4000,
-            easing: Easing.inOut(Easing.ease),
-            useNativeDriver: false,
-          }),
-          Animated.timing(anim2, {
-            toValue: 1,
-            duration: 5000,
-            easing: Easing.inOut(Easing.ease),
-            useNativeDriver: false,
-          }),
-          Animated.timing(anim3, {
-            toValue: 1,
-            duration: 6000,
-            easing: Easing.inOut(Easing.ease),
-            useNativeDriver: false,
-          }),
-        ]),
-        Animated.parallel([
-          Animated.timing(anim1, {
-            toValue: 0,
-            duration: 4000,
-            easing: Easing.inOut(Easing.ease),
-            useNativeDriver: false,
-          }),
-          Animated.timing(anim2, {
-            toValue: 0,
-            duration: 5000,
-            easing: Easing.inOut(Easing.ease),
-            useNativeDriver: false,
-          }),
-          Animated.timing(anim3, {
-            toValue: 0,
-            duration: 6000,
-            easing: Easing.inOut(Easing.ease),
-            useNativeDriver: false,
-          }),
-        ]),
-      ])
-    ).start();
+    const animations = [
+      Animated.loop(
+        Animated.sequence([
+          Animated.parallel([
+            Animated.timing(anim1, {
+              toValue: 1,
+              duration: 4000,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver: false,
+            }),
+            Animated.timing(anim2, {
+              toValue: 1,
+              duration: 5000,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver: false,
+            }),
+            Animated.timing(anim3, {
+              toValue: 1,
+              duration: 6000,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver: false,
+            }),
+          ]),
+          Animated.parallel([
+            Animated.timing(anim1, {
+              toValue: 0,
+              duration: 4000,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver: false,
+            }),
+            Animated.timing(anim2, {
+              toValue: 0,
+              duration: 5000,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver: false,
+            }),
+            Animated.timing(anim3, {
+              toValue: 0,
+              duration: 6000,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver: false,
+            }),
+          ]),
+        ])
+      ),
+    ];
+    animations.forEach((animation) => animation.start());
+    return () => animations.forEach((animation) => animation.stop());
   }, []);
 
   const color1 = anim1.interpolate({
@@ -384,16 +402,19 @@ function GradientBackground({ style }: { style?: any }) {
 
 // Particles Background - Modern floating particles
 function ParticlesBackground({ style }: { style?: any }) {
-  const particles = Array.from({ length: 40 }, (_, i) => ({
-    animX: new Animated.Value(0),
-    animY: new Animated.Value(0),
-    animOpacity: new Animated.Value(0.3 + Math.random() * 0.7),
-    left: `${(i * 7.3) % 100}%`,
-    top: `${(i * 11.7) % 100}%`,
-    size: 4 + (i % 4) * 3,
-    color: ['#ff6b9d', '#4ecdc4', '#ffe66d', '#a8e6cf', '#ffd93d'][i % 5],
-    duration: 3000 + Math.random() * 4000,
-  }));
+  // Kept in state so re-renders don't replace the running animations
+  const [particles] = React.useState(() =>
+    Array.from({ length: 40 }, (_, i) => ({
+      animX: new Animated.Value(0),
+      animY: new Animated.Value(0),
+      animOpacity: new Animated.Value(0.3 + Math.random() * 0.7),
+      left: `${(i * 7.3) % 100}%`,
+      top: `${(i * 11.7) % 100}%`,
+      size: 4 + (i % 4) * 3,
+      color: ['#ff6b9d', '#4ecdc4', '#ffe66d', '#a8e6cf', '#ffd93d'][i % 5],
+      duration: 3000 + Math.random() * 4000,
+    }))
+  );
 
   React.useEffect(() => {
     const animations = particles.flatMap((particle) => [
@@ -444,7 +465,9 @@ function ParticlesBackground({ style }: { style?: any }) {
         ])
       ),
     ]);
-    Animated.parallel(animations).start();
+    const animation = Animated.parallel(animations);
+    animation.start();
+    return () => animation.stop();
   }, []);
 
   return (
@@ -491,14 +514,18 @@ function RainbowBackground({ style }: { style?: any }) {
   const animValue = React.useRef(new Animated.Value(0)).current;
 
   React.useEffect(() => {
-    Animated.loop(
-      Animated.timing(animValue, {
-        toValue: 1,
-        duration: 14000,
-        easing: Easing.linear,
-        useNativeDriver: false,
-      })
-    ).start();
+    const animations = [
+      Animated.loop(
+        Animated.timing(animValue, {
+          toValue: 1,
+          duration: 14000,
+          easing: Easing.linear,
+          useNativeDriver: false,
+        })
+      ),
+    ];
+    animations.forEach((animation) => animation.start());
+    return () => animations.forEach((animation) => animation.stop());
   }, []);
 
   const rotate = animValue.interpolate({
@@ -558,31 +585,34 @@ function RainbowSwirlBackground({ style }: { style?: any }) {
   const ripple = React.useRef(new Animated.Value(0)).current;
 
   React.useEffect(() => {
-    Animated.loop(
-      Animated.timing(warp, {
-        toValue: 1,
-        duration: 24000,
-        easing: Easing.linear,
-        useNativeDriver: false,
-      })
-    ).start();
-
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(ripple, {
+    const animations = [
+      Animated.loop(
+        Animated.timing(warp, {
           toValue: 1,
-          duration: 7000,
-          easing: Easing.inOut(Easing.ease),
+          duration: 24000,
+          easing: Easing.linear,
           useNativeDriver: false,
-        }),
-        Animated.timing(ripple, {
-          toValue: 0,
-          duration: 7000,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: false,
-        }),
-      ])
-    ).start();
+        })
+      ),
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(ripple, {
+            toValue: 1,
+            duration: 7000,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: false,
+          }),
+          Animated.timing(ripple, {
+            toValue: 0,
+            duration: 7000,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: false,
+          }),
+        ])
+      ),
+    ];
+    animations.forEach((animation) => animation.start());
+    return () => animations.forEach((animation) => animation.stop());
   }, []);
 
   const rotate = warp.interpolate({
@@ -653,50 +683,54 @@ function AuroraBackground({ style }: { style?: any }) {
   const aurora3 = React.useRef(new Animated.Value(0)).current;
 
   React.useEffect(() => {
-    Animated.loop(
-      Animated.sequence([
-        Animated.parallel([
-          Animated.timing(aurora1, {
-            toValue: 1,
-            duration: 6000,
-            easing: Easing.inOut(Easing.ease),
-            useNativeDriver: false,
-          }),
-          Animated.timing(aurora2, {
-            toValue: 1,
-            duration: 8000,
-            easing: Easing.inOut(Easing.ease),
-            useNativeDriver: false,
-          }),
-          Animated.timing(aurora3, {
-            toValue: 1,
-            duration: 10000,
-            easing: Easing.inOut(Easing.ease),
-            useNativeDriver: false,
-          }),
-        ]),
-        Animated.parallel([
-          Animated.timing(aurora1, {
-            toValue: 0,
-            duration: 6000,
-            easing: Easing.inOut(Easing.ease),
-            useNativeDriver: false,
-          }),
-          Animated.timing(aurora2, {
-            toValue: 0,
-            duration: 8000,
-            easing: Easing.inOut(Easing.ease),
-            useNativeDriver: false,
-          }),
-          Animated.timing(aurora3, {
-            toValue: 0,
-            duration: 10000,
-            easing: Easing.inOut(Easing.ease),
-            useNativeDriver: false,
-          }),
-        ]),
-      ])
-    ).start();
+    const animations = [
+      Animated.loop(
+        Animated.sequence([
+          Animated.parallel([
+            Animated.timing(aurora1, {
+              toValue: 1,
+              duration: 6000,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver: false,
+            }),
+            Animated.timing(aurora2, {
+              toValue: 1,
+              duration: 8000,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver: false,
+            }),
+            Animated.timing(aurora3, {
+              toValue: 1,
+              duration: 10000,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver: false,
+            }),
+          ]),
+          Animated.parallel([
+            Animated.timing(aurora1, {
+              toValue: 0,
+              duration: 6000,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver: false,
+            }),
+            Animated.timing(aurora2, {
+              toValue: 0,
+              duration: 8000,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver: false,
+            }),
+            Animated.timing(aurora3, {
+              toValue: 0,
+              duration: 10000,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver: false,
+            }),
+          ]),
+        ])
+      ),
+    ];
+    animations.forEach((animation) => animation.start());
+    return () => animations.forEach((animation) => animation.stop());
   }, []);
 
   const opacity1 = aurora1.interpolate({
@@ -823,7 +857,9 @@ function BubblesBackground({ style }: { style?: any }) {
         ])
       )
     );
-    Animated.parallel(animations).start();
+    const animation = Animated.parallel(animations);
+    animation.start();
+    return () => animation.stop();
   }, [bubbles]);
 
   return (
@@ -903,16 +939,19 @@ function BubblesBackground({ style }: { style?: any }) {
 
 // Sparkles Background - Modern twinkling sparkles
 function SparklesBackground({ style }: { style?: any }) {
-  const sparkles = Array.from({ length: 60 }, (_, i) => ({
-    animOpacity: new Animated.Value(Math.random() * 0.5),
-    animScale: new Animated.Value(0.5 + Math.random() * 0.5),
-    left: `${(i * 6.7) % 100}%`,
-    top: `${(i * 8.3) % 100}%`,
-    size: 3 + (i % 3) * 2,
-    delay: i * 30,
-    duration: 800 + Math.random() * 1200,
-    color: ['#fff', '#ffd700', '#ff6b9d', '#4ecdc4'][i % 4],
-  }));
+  // Kept in state so re-renders don't replace the running animations
+  const [sparkles] = React.useState(() =>
+    Array.from({ length: 60 }, (_, i) => ({
+      animOpacity: new Animated.Value(Math.random() * 0.5),
+      animScale: new Animated.Value(0.5 + Math.random() * 0.5),
+      left: `${(i * 6.7) % 100}%`,
+      top: `${(i * 8.3) % 100}%`,
+      size: 3 + (i % 3) * 2,
+      delay: i * 30,
+      duration: 800 + Math.random() * 1200,
+      color: ['#fff', '#ffd700', '#ff6b9d', '#4ecdc4'][i % 4],
+    }))
+  );
 
   React.useEffect(() => {
     const animations = sparkles.flatMap((sparkle) => [
@@ -952,7 +991,9 @@ function SparklesBackground({ style }: { style?: any }) {
         ])
       ),
     ]);
-    Animated.parallel(animations).start();
+    const animation = Animated.parallel(animations);
+    animation.start();
+    return () => animation.stop();
   }, []);
 
   return (
@@ -988,14 +1029,18 @@ function CosmicBackground({ style }: { style?: any }) {
   const animValue = React.useRef(new Animated.Value(0)).current;
 
   React.useEffect(() => {
-    Animated.loop(
-      Animated.timing(animValue, {
-        toValue: 1,
-        duration: 10000,
-        easing: Easing.linear,
-        useNativeDriver: false,
-      })
-    ).start();
+    const animations = [
+      Animated.loop(
+        Animated.timing(animValue, {
+          toValue: 1,
+          duration: 10000,
+          easing: Easing.linear,
+          useNativeDriver: false,
+        })
+      ),
+    ];
+    animations.forEach((animation) => animation.start());
+    return () => animations.forEach((animation) => animation.stop());
   }, []);
 
   const rotate = animValue.interpolate({

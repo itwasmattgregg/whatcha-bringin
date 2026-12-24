@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { gatheringsService } from '../services/gatherings';
 import { Gathering } from '../types';
+import { formatDateString } from '../utils/dates';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
@@ -34,6 +35,7 @@ export default function GatheringsListScreen() {
   const {
     data: upcomingGatherings,
     isLoading: isUpcomingLoading,
+    isError: isUpcomingError,
     refetch: refetchUpcoming,
     isRefetching: isUpcomingRefetching,
   } = useQuery({
@@ -68,7 +70,7 @@ export default function GatheringsListScreen() {
       <View style={styles.gatheringInfo}>
         <Text style={styles.gatheringName}>{item.name}</Text>
         <Text style={styles.gatheringDate}>
-          {new Date(item.date).toLocaleDateString()} at {item.time}
+          {formatDateString(item.date)} at {item.time}
         </Text>
         <Text style={styles.gatheringAddress}>{item.address}</Text>
       </View>
@@ -99,14 +101,43 @@ export default function GatheringsListScreen() {
     );
   }
 
-  if (!hasUpcoming) {
+  if (isUpcomingError && !upcomingGatherings) {
     return (
       <View
         style={[
           styles.container,
           styles.emptyContainer,
+          { paddingTop: insets.top },
+        ]}
+      >
+        <Text style={styles.emptyTitle}>Couldn't load your gatherings</Text>
+        <Text style={styles.emptySubtitle}>
+          Check your connection and try again.
+        </Text>
+        <TouchableOpacity
+          style={styles.createButton}
+          onPress={() => refetchUpcoming()}
+          disabled={isUpcomingRefetching}
+        >
+          <Text style={styles.createButtonText}>
+            {isUpcomingRefetching ? 'Loading...' : 'Try Again'}
+          </Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  if (!hasUpcoming) {
+    return (
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={[
+          styles.emptyScrollContent,
           { paddingTop: insets.top, paddingBottom: insets.bottom },
         ]}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
+        }
       >
         <Text style={styles.emptyTitle}>No gatherings yet!</Text>
         <Text style={styles.emptySubtitle}>
@@ -153,7 +184,7 @@ export default function GatheringsListScreen() {
             </View>
           )}
         </View>
-      </View>
+      </ScrollView>
     );
   }
 
@@ -296,6 +327,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 40,
   },
   emptyContainer: {
+    paddingHorizontal: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  emptyScrollContent: {
+    flexGrow: 1,
     paddingHorizontal: 24,
     justifyContent: 'center',
     alignItems: 'center',

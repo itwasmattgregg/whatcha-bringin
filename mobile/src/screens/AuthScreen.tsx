@@ -29,8 +29,8 @@ export default function AuthScreen() {
   
   const sendCodeMutation = useMutation({
     mutationFn: (phone: string) => authService.sendCode(phone),
-    onSuccess: () => {
-      navigation.navigate('VerifyCode', { phoneNumber });
+    onSuccess: (_, formattedPhone) => {
+      navigation.navigate('VerifyCode', { phoneNumber: formattedPhone });
     },
     onError: (error: any) => {
       Alert.alert('Error', error.response?.data?.error || 'Failed to send verification code');

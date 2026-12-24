@@ -77,6 +77,11 @@ export default function ItemCard({
         'Error',
         error.response?.data?.error || 'Failed to claim item'
       );
+      if (error.response?.status === 409) {
+        // Someone else got there first, so show their claim
+        queryClient.invalidateQueries({ queryKey: ['items', gatheringId] });
+        setShowClaimModal(false);
+      }
     },
   });
 

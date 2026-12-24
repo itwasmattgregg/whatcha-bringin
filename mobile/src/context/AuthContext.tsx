@@ -1,7 +1,10 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useQueryClient } from '@tanstack/react-query';
 import { User } from '../types';
 import { authService } from '../services/auth';
+import { setUnauthorizedHandler } from '../services/api';
+import { clearToken, getToken, saveToken } from '../services/tokenStorage';
 
 interface AuthContextType {
   user: User | null;
@@ -15,6 +18,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -28,7 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsLoading(true);
       
       const [storedToken, storedUser] = await Promise.all([
-        AsyncStorage.getItem('authToken'),
+        getToken(),
         AsyncStorage.getItem('user'),
       ]);
       
@@ -48,13 +52,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setUser(cleanUser);
           } else {
             // Invalid user data, clear it
-            await AsyncStorage.removeItem('authToken');
+            await clearToken();
             await AsyncStorage.removeItem('user');
           }
         } catch (parseError) {
           console.error('Error parsing user data:', parseError);
           // Clear corrupted data
-          await AsyncStorage.removeItem('authToken');
+          await clearToken();
           await AsyncStorage.removeItem('user');
         }
       }
@@ -66,32 +70,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
   
   const setAuth = async (user: User, token: string) => {
-    await AsyncStorage.setItem('authToken', token);
+    await saveToken(token);
     await AsyncStorage.setItem('user', JSON.stringify(user));
     setUser(user);
     setToken(token);
   };
   
   const logout = async () => {
-    await AsyncStorage.removeItem('authToken');
+    await clearToken();
     await AsyncStorage.removeItem('user');
+    // Don't show this user's gatherings to whoever signs in next
+    queryClient.clear();
     setUser(null);
     setToken(null);
   };
   
   const deleteAccount = async () => {
-    try {
-      await authService.deleteAccount();
-      // Clear local storage after successful deletion
-      await AsyncStorage.removeItem('authToken');
-      await AsyncStorage.removeItem('user');
-      setUser(null);
-      setToken(null);
-    } catch (error) {
-      console.error('Error deleting account:', error);
-      throw error;
-    }
+    await authService.deleteAccount();
+    await logout();
   };
+  
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      logout().catch((error) => console.error('Error logging out:', error));
+    });
+    return () => setUnauthorizedHandler(null);
+  }, []);
   
   // Ensure all values are properly typed and serialized
   // Use useMemo to prevent unnecessary re-renders and ensure stable reference

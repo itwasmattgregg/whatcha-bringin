@@ -1,4 +1,5 @@
 import apiClient from './api';
+import { toDateString } from '../utils/dates';
 import {
   Gathering,
   Item,
@@ -9,14 +10,14 @@ import {
 export const gatheringsService = {
   getUpcomingGatherings: async (): Promise<GatheringsGroupedResponse> => {
     const response = await apiClient.get('/gatherings', {
-      params: { range: 'upcoming' },
+      params: { range: 'upcoming', today: toDateString(new Date()) },
     });
     return response.data;
   },
 
   getPastGatherings: async (): Promise<PastGatheringsResponse> => {
     const response = await apiClient.get('/gatherings', {
-      params: { range: 'past' },
+      params: { range: 'past', today: toDateString(new Date()) },
     });
     return response.data;
   },
@@ -47,7 +48,7 @@ export const gatheringsService = {
       time?: string;
       address?: string;
       coverImage?: string;
-      animatedBackground?: string;
+      animatedBackground?: string | null;
       removeCoverImage?: boolean;
     }
   ): Promise<Gathering> => {
