@@ -41,7 +41,7 @@ To allow app store reviewers to test the app without SMS verification, configure
 1. Set `TEST_PHONE_NUMBER` in your API environment variables (e.g., `+15501234567`).
    - Note: Use `+1550` prefix instead of `+1555` to avoid iOS validation issues.
 2. Set `TEST_VERIFICATION_CODE` in your API environment variables (e.g., `123456`).
-3. The configured phone number will bypass Twilio and accept the configured verification code.
+3. The configured phone number will bypass Twilio and accept the configured verification code. Both variables must be set, or the test login is disabled.
 
 **Important:** Include these test credentials in your App Store Connect submission notes for reviewers.
 
@@ -52,20 +52,24 @@ To allow app store reviewers to test the app without SMS verification, configure
 ```bash
 cd api
 npm install
-cp .env.example .env.local
-# Edit .env.local with your credentials
+# Create .env.local (see ENV_SETUP.md)
 npm run dev
 ```
 
 The API will run on `http://localhost:3000`
+
+Create the MongoDB indexes once per database with `npm run db:indexes`. It is
+safe to re-run.
+
+`npm test` needs `MONGODB_URI` and the other required variables set. It writes
+and deletes test records, so point it at a local or throwaway database.
 
 #### 2. Mobile App
 
 ```bash
 cd mobile
 npm install
-cp .env.example .env
-# Edit .env with your API URL
+# Create .env (see ENV_SETUP.md)
 npm start
 ```
 
@@ -88,7 +92,7 @@ The website will run on `http://localhost:3000` (or next available port)
 - `JWT_SECRET` - Secret key for JWT tokens
 - `TWILIO_ACCOUNT_SID` - Twilio account SID
 - `TWILIO_AUTH_TOKEN` - Twilio auth token
-- `TWILIO_PHONE_NUMBER` - Twilio phone number
+- `TWILIO_VERIFY_SERVICE_SID` - Twilio Verify service SID
 - `CLOUDINARY_CLOUD_NAME` - Cloudinary cloud name
 - `CLOUDINARY_API_KEY` - Cloudinary API key
 - `CLOUDINARY_API_SECRET` - Cloudinary API secret

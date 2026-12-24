@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { APP_STORE_URL, PLAY_STORE_URL } from '../lib/links';
 
 type ExtendedWindow = Window & {
   MSStream?: unknown;
@@ -9,10 +10,6 @@ type StoreTarget = {
   url: string;
   label: string;
 } | null;
-
-const APP_STORE_URL = 'https://apps.apple.com/app/watcha-bringin';
-const PLAY_STORE_URL =
-  'https://play.google.com/store/apps/details?id=com.watchabringin';
 
 let cachedClientTarget: StoreTarget | undefined;
 

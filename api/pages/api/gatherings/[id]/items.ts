@@ -1,26 +1,26 @@
-import type { NextApiRequest, NextApiResponse } from 'next';
+import type { NextApiResponse } from 'next';
 import { getDb } from '../../../../lib/db';
 import { withAuth, AuthenticatedRequest } from '../../../../lib/middleware';
 import { ItemCollection } from '../../../../models/Item';
 import { GatheringCollection } from '../../../../models/Gathering';
-import { ObjectId } from 'mongodb';
+import { canAccessGathering } from '../../../../lib/access';
+import { parseObjectId } from '../../../../lib/objectId';
 import { z } from 'zod';
 
 const createItemSchema = z.object({
-  name: z.string().min(1, 'Item name is required'),
+  name: z.string().trim().min(1, 'Item name is required').max(200),
   type: z.enum(['food', 'drink']),
 });
 
 async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
-  const { id } = req.query;
+  const gatheringId = parseObjectId(req.query.id);
   
-  if (!id || typeof id !== 'string') {
+  if (!gatheringId) {
     return res.status(400).json({ error: 'Invalid gathering ID' });
   }
   
   try {
     const db = await getDb();
-    const gatheringId = new ObjectId(id);
     const gatheringFilter = { _id: gatheringId, deletedAt: { $exists: false } };
     
     // Verify gathering exists
@@ -29,7 +29,13 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       return res.status(404).json({ error: 'Gathering not found' });
     }
     
+    const isHost = gathering.hostId.toString() === req.userId;
+    
     if (req.method === 'GET') {
+      if (!(await canAccessGathering(db, gathering, parseObjectId(req.userId)!))) {
+        return res.status(403).json({ error: 'You have not joined this gathering' });
+      }
+      
       const items = await db.collection(ItemCollection)
         .find({ gatheringId })
         .sort({ createdAt: 1 })
@@ -39,6 +45,10 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
     }
     
     if (req.method === 'POST') {
+      if (!isHost) {
+        return res.status(403).json({ error: 'Only the host can add items' });
+      }
+      
       const { name, type } = createItemSchema.parse(req.body);
       
       const item = {
@@ -55,24 +65,18 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
     }
 
     if (req.method === 'DELETE') {
-      const itemId =
-        typeof req.query.itemId === 'string'
-          ? req.query.itemId
-          : typeof req.body?.itemId === 'string'
-          ? req.body.itemId
-          : null;
+      const itemObjectId = parseObjectId(req.query.itemId ?? req.body?.itemId);
 
-      if (!itemId) {
-        return res.status(400).json({ error: 'Item ID is required' });
+      if (!itemObjectId) {
+        return res.status(400).json({ error: 'Valid item ID is required' });
       }
 
-      if (gathering.hostId.toString() !== req.userId) {
+      if (!isHost) {
         return res
           .status(403)
           .json({ error: 'Only the host can delete items' });
       }
 
-      const itemObjectId = new ObjectId(itemId);
       const deleted = await db.collection(ItemCollection).deleteOne({
         _id: itemObjectId,
         gatheringId,

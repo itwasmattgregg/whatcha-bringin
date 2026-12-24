@@ -21,11 +21,6 @@ export default function Home() {
     name: SITE_NAME,
     url: canonicalUrl,
     inLanguage: 'en-US',
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: `${canonicalUrl}?q={search_term_string}`,
-      'query-input': 'required name=search_term_string',
-    },
   };
 
   return (
@@ -33,14 +28,14 @@ export default function Home() {
       <Head>
         <title>Watcha Bringin — Plan Perfect Potluck Gatherings</title>
         <meta name="description" content={META_DESCRIPTION} />
-        <meta property="og:title" content="Watcha Bringin — Plan Perfect Potluck Gatherings" />
-        <meta property="og:description" content={META_DESCRIPTION} />
-        <meta property="og:image" content={socialImage} />
-        <meta property="og:url" content={canonicalUrl} />
+        <meta key="og:title" property="og:title" content="Watcha Bringin — Plan Perfect Potluck Gatherings" />
+        <meta key="og:description" property="og:description" content={META_DESCRIPTION} />
+        <meta key="og:image" property="og:image" content={socialImage} />
+        <meta key="og:url" property="og:url" content={canonicalUrl} />
         <meta name="twitter:title" content="Watcha Bringin — Plan Perfect Potluck Gatherings" />
         <meta name="twitter:description" content={META_DESCRIPTION} />
         <meta name="twitter:image" content={socialImage} />
-        <link rel="canonical" href={canonicalUrl} />
+        <link key="canonical" rel="canonical" href={canonicalUrl} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd) }}

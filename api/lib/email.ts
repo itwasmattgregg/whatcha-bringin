@@ -17,6 +17,15 @@ const transporter = process.env.SMTP_HOST
     })
   : null;
 
+export function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 /**
  * Send email notification for new feedback submission
  */
@@ -26,8 +35,7 @@ export async function sendFeedbackEmail(feedback: {
   type?: string;
 }): Promise<void> {
   if (!transporter || !process.env.FEEDBACK_EMAIL_TO) {
-    console.log('Email not configured. Feedback would be sent to:', process.env.FEEDBACK_EMAIL_TO);
-    console.log('Feedback details:', feedback);
+    console.warn('Email not configured. Skipping feedback notification.');
     return;
   }
 
@@ -48,9 +56,9 @@ export async function sendFeedbackEmail(feedback: {
       html: `
         <h2>New Feedback Submission</h2>
         <p><strong>Type:</strong> ${typeLabel}</p>
-        <p><strong>From:</strong> ${feedback.email}</p>
+        <p><strong>From:</strong> ${escapeHtml(feedback.email)}</p>
         <p><strong>Message:</strong></p>
-        <p style="white-space: pre-wrap;">${feedback.message}</p>
+        <p style="white-space: pre-wrap;">${escapeHtml(feedback.message)}</p>
         <hr>
         <p style="color: #666; font-size: 12px;">This is an automated email from the Watcha Bringin feedback form.</p>
       `,

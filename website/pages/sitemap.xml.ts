@@ -1,7 +1,7 @@
 import type { GetServerSideProps } from 'next';
 import { buildCanonicalUrl } from '../lib/seo';
 
-const STATIC_PATHS = ['/', '/donate'];
+const STATIC_PATHS = ['/', '/donate', '/support', '/privacy'];
 
 const generateSiteMap = () => {
   const urls = STATIC_PATHS.map((path) => {

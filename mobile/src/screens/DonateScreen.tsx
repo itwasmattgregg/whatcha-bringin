@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -15,11 +15,9 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation } from '@tanstack/react-query';
 import { feedbackService } from '../services/feedback';
-import RecaptchaWebView from '../components/RecaptchaWebView';
 import { useAuth } from '../context/AuthContext';
 
 const BUY_ME_A_COFFEE_URL = 'https://buymeacoffee.com/29s6gtvjb';
-const RECAPTCHA_SITE_KEY = process.env.EXPO_PUBLIC_RECAPTCHA_SITE_KEY || '';
 
 export default function DonateScreen() {
   const insets = useSafeAreaInsets();
@@ -29,17 +27,9 @@ export default function DonateScreen() {
   const [type, setType] = useState<
     'praise' | 'bug' | 'feature-request' | 'other'
   >('other');
-  const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
-  const [showRecaptcha, setShowRecaptcha] = useState(false);
-  const recaptchaTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const feedbackMutation = useMutation({
-    mutationFn: (data: {
-      email: string;
-      message: string;
-      type: string;
-      recaptchaToken: string;
-    }) => feedbackService.submitFeedback(data as any),
+    mutationFn: feedbackService.submitFeedback,
     onSuccess: () => {
       Alert.alert(
         'Thank you!',
@@ -48,7 +38,6 @@ export default function DonateScreen() {
       setEmail('');
       setMessage('');
       setType('other');
-      setRecaptchaToken(null);
     },
     onError: (error: any) => {
       console.error('Feedback submission error:', error);
@@ -57,8 +46,6 @@ export default function DonateScreen() {
         error.message ||
         'Failed to submit feedback. Please try again.';
       Alert.alert('Error', errorMessage);
-      setRecaptchaToken(null);
-      setShowRecaptcha(false);
     },
   });
 
@@ -113,50 +100,6 @@ export default function DonateScreen() {
     );
   };
 
-  const handleRecaptchaVerify = (token: string) => {
-    console.log('reCAPTCHA verified, token received');
-    // Clear timeout if reCAPTCHA succeeds
-    if (recaptchaTimeoutRef.current) {
-      clearTimeout(recaptchaTimeoutRef.current);
-      recaptchaTimeoutRef.current = null;
-    }
-    setRecaptchaToken(token);
-    setShowRecaptcha(false);
-    // Submit feedback once we have the token
-    feedbackMutation.mutate({
-      email: email.trim(),
-      message: message.trim(),
-      type,
-      recaptchaToken: token,
-    });
-  };
-
-  const handleRecaptchaError = (error: string) => {
-    // Only log, don't show error to user since we're auto-submitting
-    console.log('reCAPTCHA error (auto-submitting):', error);
-    // Clear timeout
-    if (recaptchaTimeoutRef.current) {
-      clearTimeout(recaptchaTimeoutRef.current);
-      recaptchaTimeoutRef.current = null;
-    }
-    setShowRecaptcha(false);
-
-    // If reCAPTCHA fails to load, automatically submit with dev-token
-    // The backend will handle verification (allows dev-token)
-    console.log(
-      'reCAPTCHA unavailable, submitting feedback without reCAPTCHA verification'
-    );
-    // Small delay to ensure state updates
-    setTimeout(() => {
-      feedbackMutation.mutate({
-        email: email.trim(),
-        message: message.trim(),
-        type,
-        recaptchaToken: 'dev-token',
-      });
-    }, 100);
-  };
-
   const handleSubmit = () => {
     if (!email.trim()) {
       Alert.alert('Error', 'Please enter your email address');
@@ -175,48 +118,11 @@ export default function DonateScreen() {
       return;
     }
 
-    // Trigger reCAPTCHA if configured, otherwise submit directly
-    if (
-      RECAPTCHA_SITE_KEY &&
-      RECAPTCHA_SITE_KEY.length > 0 &&
-      RECAPTCHA_SITE_KEY !== 'your-recaptcha-site-key'
-    ) {
-      console.log(
-        'Triggering reCAPTCHA with site key:',
-        RECAPTCHA_SITE_KEY.substring(0, 10) + '...'
-      );
-      setShowRecaptcha(true);
-      // Clear any existing timeout
-      if (recaptchaTimeoutRef.current) {
-        clearTimeout(recaptchaTimeoutRef.current);
-      }
-      // Add a timeout in case reCAPTCHA doesn't respond (reduced to 5 seconds)
-      recaptchaTimeoutRef.current = setTimeout(() => {
-        console.warn(
-          'reCAPTCHA timeout after 5 seconds, submitting with dev-token'
-        );
-        setShowRecaptcha(false);
-        if (recaptchaTimeoutRef.current) {
-          clearTimeout(recaptchaTimeoutRef.current);
-          recaptchaTimeoutRef.current = null;
-        }
-        feedbackMutation.mutate({
-          email: email.trim(),
-          message: message.trim(),
-          type,
-          recaptchaToken: 'dev-token',
-        });
-      }, 5000); // 5 second timeout - if reCAPTCHA doesn't work quickly, fall back
-    } else {
-      // Submit without reCAPTCHA if not configured (development mode)
-      console.log('reCAPTCHA not configured, submitting without verification');
-      feedbackMutation.mutate({
-        email: email.trim(),
-        message: message.trim(),
-        type,
-        recaptchaToken: 'dev-token',
-      });
-    }
+    feedbackMutation.mutate({
+      email: email.trim(),
+      message: message.trim(),
+      type,
+    });
   };
 
   return (
@@ -363,14 +269,6 @@ export default function DonateScreen() {
             )}
           </TouchableOpacity>
         </View>
-
-        {showRecaptcha && RECAPTCHA_SITE_KEY && (
-          <RecaptchaWebView
-            siteKey={RECAPTCHA_SITE_KEY}
-            onVerify={handleRecaptchaVerify}
-            onError={handleRecaptchaError}
-          />
-        )}
 
         <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
           <Text style={styles.logoutButtonText}>Log Out</Text>

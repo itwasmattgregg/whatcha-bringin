@@ -2,7 +2,11 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { getDb } from '../../../lib/db';
 import { GatheringCollection } from '../../../models/Gathering';
 import { InviteCollection } from '../../../models/Invite';
-import { hashInviteCode } from '../../../lib/inviteCodes';
+import {
+  getClientIp,
+  tooManyRequests,
+  withinRateLimit,
+} from '../../../lib/rateLimit';
 
 export default async function handler(
   req: NextApiRequest,
@@ -29,31 +33,22 @@ export default async function handler(
   }
 
   try {
+    if (
+      !(await withinRateLimit(`invite:ip:${getClientIp(req)}`, 60, 15 * 60))
+    ) {
+      return tooManyRequests(res);
+    }
+
     const db = await getDb();
 
-    // Find invite by code
-    let invite = await db.collection(InviteCollection).findOne({
+    // Only the link token works here. This endpoint is public and returns the
+    // host's address, so 6-digit codes would be too easy to guess.
+    const invite = await db.collection(InviteCollection).findOne({
       hashedCode: code,
     });
 
-    // Fall back to legacy short codes
-    if (!invite) {
-      invite = await db.collection(InviteCollection).findOne({ code });
-    }
-
     if (!invite) {
       return res.status(404).json({ error: 'Invite not found' });
-    }
-
-    // Backfill hashed code for legacy records
-    if (invite.code && !invite.hashedCode) {
-      invite.hashedCode = hashInviteCode(invite.code);
-      await db
-        .collection(InviteCollection)
-        .updateOne(
-          { _id: invite._id },
-          { $set: { hashedCode: invite.hashedCode } }
-        );
     }
 
     // Get gathering details

@@ -58,15 +58,18 @@ export default function JoinGatheringScreen() {
 
   const handleCodeChange = (value: string, index: number) => {
     // Only allow digits
-    const digit = value.replace(/\D/g, '');
-    if (digit.length > 1) return;
+    const digits = value.replace(/\D/g, '').slice(0, 6 - index);
 
+    // Pasting fills this box and the ones after it
     const newCode = [...code];
-    newCode[index] = digit;
+    newCode[index] = '';
+    digits.split('').forEach((digit, offset) => {
+      newCode[index + offset] = digit;
+    });
     setCode(newCode);
 
-    if (digit && index < 5) {
-      inputRefs.current[index + 1]?.focus();
+    if (digits) {
+      inputRefs.current[Math.min(index + digits.length, 5)]?.focus();
     }
 
     // Auto-submit when all 6 digits are entered - use newCode directly
@@ -119,7 +122,7 @@ export default function JoinGatheringScreen() {
                 handleKeyPress(nativeEvent.key, index)
               }
               keyboardType='number-pad'
-              maxLength={1}
+              maxLength={index === 0 ? 6 : 1}
               selectTextOnFocus
             />
           ))}

@@ -4,7 +4,7 @@ import { withAuth, AuthenticatedRequest } from '../../../lib/middleware';
 import { UserCollection } from '../../../models/User';
 import { GatheringCollection } from '../../../models/Gathering';
 import { ItemCollection } from '../../../models/Item';
-import { InviteCollection } from '../../../models/Invite';
+import { InviteCollection, type Invite } from '../../../models/Invite';
 import { ObjectId } from 'mongodb';
 
 export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
@@ -28,12 +28,15 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
 
     // 2. Execute operations in parallel where safe
     // Delete items in user's gatherings, unclaim items, and update invites in parallel
-    const parallelOperations: Promise<any>[] = [];
+    const parallelOperations: Promise<unknown>[] = [];
 
-    // Delete items in user's gatherings
+    // Delete items and invites in user's gatherings
     if (gatheringIds.length > 0) {
       parallelOperations.push(
         db.collection(ItemCollection).deleteMany({
+          gatheringId: { $in: gatheringIds },
+        }),
+        db.collection(InviteCollection).deleteMany({
           gatheringId: { $in: gatheringIds },
         })
       );
@@ -55,12 +58,12 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
 
     // Remove user from invites
     parallelOperations.push(
-      db.collection(InviteCollection).updateMany(
-        { acceptedUserIds: userObjectId },
-        {
-          $pull: { acceptedUserIds: userObjectId } as any,
-        }
-      )
+      db
+        .collection<Invite>(InviteCollection)
+        .updateMany(
+          { acceptedUserIds: userObjectId },
+          { $pull: { acceptedUserIds: userObjectId } }
+        )
     );
 
     // Wait for parallel operations to complete
@@ -91,7 +94,8 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       success: true,
       message: 'Account and all associated data deleted successfully',
     });
-  } catch (error: any) {
+  } catch (err) {
+    const error = err as { message?: string; code?: number };
     const duration = Date.now() - startTime;
     console.error(`Error deleting account after ${duration}ms:`, error);
 

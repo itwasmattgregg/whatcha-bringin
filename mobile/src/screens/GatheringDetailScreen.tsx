@@ -10,17 +10,17 @@ import {
   Linking,
   Share,
   Modal,
-  Platform,
-  Clipboard,
   Image,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { gatheringsService } from '../services/gatherings';
 import { useRoute, useNavigation } from '@react-navigation/native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Clipboard from 'expo-clipboard';
 import ItemCard from '../components/ItemCard';
 import { AnimatedBackground } from '../components/AnimatedBackgrounds';
+import { useAuth } from '../context/AuthContext';
+import { formatDateString } from '../utils/dates';
 import type { AxiosError } from 'axios';
 
 export default function GatheringDetailScreen() {
@@ -40,16 +40,7 @@ export default function GatheringDetailScreen() {
     message: string;
   } | null>(null);
   const [phoneNumber, setPhoneNumber] = useState('');
-  const [currentUserId, setCurrentUserId] = useState<string | undefined>();
-
-  React.useEffect(() => {
-    AsyncStorage.getItem('user').then((userStr) => {
-      if (userStr) {
-        const user = JSON.parse(userStr);
-        setCurrentUserId(user._id);
-      }
-    });
-  }, []);
+  const currentUserId = useAuth().user?._id;
 
   const {
     data: gathering,
@@ -95,13 +86,7 @@ export default function GatheringDetailScreen() {
 
   const handleCopyMessage = async () => {
     if (inviteData) {
-      if (Platform.OS === 'web') {
-        // Web fallback
-        await navigator.clipboard.writeText(inviteData.message);
-      } else {
-        // @ts-ignore - Clipboard is deprecated but still works
-        Clipboard.setString(inviteData.message);
-      }
+      await Clipboard.setStringAsync(inviteData.message);
       Alert.alert('Copied!', 'Invite message copied to clipboard');
     }
   };
@@ -129,15 +114,11 @@ export default function GatheringDetailScreen() {
         ? `sms:${recipient}?body=${encodeURIComponent(inviteData.message)}`
         : `sms:?body=${encodeURIComponent(inviteData.message)}`;
 
-      const canOpen = await Linking.canOpenURL(smsUrl);
-
-      if (canOpen) {
-        await Linking.openURL(smsUrl);
-        setShowInviteDrawer(false);
-        setPhoneNumber('');
-      } else {
-        Alert.alert('Error', 'Unable to open messaging app');
-      }
+      // canOpenURL reports false for sms: on Android 11+ without a manifest
+      // query, so just try. openURL rejects if nothing can handle it.
+      await Linking.openURL(smsUrl);
+      setShowInviteDrawer(false);
+      setPhoneNumber('');
     } catch (error: any) {
       Alert.alert('Error', error.message || 'Failed to open messaging app');
     }
@@ -238,7 +219,7 @@ export default function GatheringDetailScreen() {
           )}
           <Text style={styles.title}>{gathering.name}</Text>
           <Text style={styles.date}>
-            {new Date(gathering.date).toLocaleDateString()} at {gathering.time}
+            {formatDateString(gathering.date)} at {gathering.time}
           </Text>
           <Text style={styles.address}>{gathering.address}</Text>
         </View>

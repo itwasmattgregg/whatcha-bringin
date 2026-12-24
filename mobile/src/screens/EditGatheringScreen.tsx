@@ -26,6 +26,7 @@ import {
   AnimatedBackgroundType,
   AnimatedBackground,
 } from '../components/AnimatedBackgrounds';
+import { parseDateString, toDateString } from '../utils/dates';
 import type { AxiosError } from 'axios';
 
 const formatBackgroundLabel = (value?: AnimatedBackgroundType) => {
@@ -69,7 +70,7 @@ export default function EditGatheringScreen() {
     if (gathering) {
       setName(gathering.name);
       setAddress(gathering.address);
-      setDate(new Date(gathering.date));
+      setDate(parseDateString(gathering.date));
       const [hours, minutes] = gathering.time.split(':');
       const timeDate = new Date();
       timeDate.setHours(parseInt(hours, 10));
@@ -77,7 +78,9 @@ export default function EditGatheringScreen() {
       setTime(timeDate);
       setCoverImage(gathering.coverImage || null);
       setAnimatedBackground(
-        gathering.animatedBackground as AnimatedBackgroundType | undefined
+        (gathering.animatedBackground ?? undefined) as
+          | AnimatedBackgroundType
+          | undefined
       );
     }
   }, [gathering]);
@@ -89,7 +92,7 @@ export default function EditGatheringScreen() {
       time?: string;
       address?: string;
       coverImage?: string;
-      animatedBackground?: string;
+      animatedBackground?: string | null;
       removeCoverImage?: boolean;
     }) => gatheringsService.updateGathering(gatheringId, data),
     onSuccess: () => {
@@ -138,7 +141,7 @@ export default function EditGatheringScreen() {
 
     // Launch image picker
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [16, 9],
       quality: 1, // Get full quality first, we'll compress it
@@ -148,9 +151,6 @@ export default function EditGatheringScreen() {
     if (!result.canceled && result.assets && result.assets[0]) {
       const asset = result.assets[0];
       if (asset.uri) {
-        // Show the selected image immediately
-        setCoverImage(asset.uri);
-
         // Compress and resize the image before converting to base64
         try {
           const manipulatedImage = await ImageManipulator.manipulateAsync(
@@ -166,6 +166,7 @@ export default function EditGatheringScreen() {
           );
 
           if (manipulatedImage.base64) {
+            setCoverImage(asset.uri);
             setCoverImageBase64(
               `data:image/jpeg;base64,${manipulatedImage.base64}`
             );
@@ -192,7 +193,7 @@ export default function EditGatheringScreen() {
     const updateData: any = {
       name,
       address,
-      date: date.toISOString().split('T')[0],
+      date: toDateString(date),
       time: time.toTimeString().slice(0, 5),
     };
 
@@ -204,10 +205,8 @@ export default function EditGatheringScreen() {
       updateData.removeCoverImage = true;
     }
 
-    // Handle animated background
-    if (animatedBackground !== undefined) {
-      updateData.animatedBackground = animatedBackground;
-    }
+    // null clears a previously chosen background
+    updateData.animatedBackground = animatedBackground ?? null;
 
     updateMutation.mutate(updateData);
   };
@@ -291,7 +290,7 @@ export default function EditGatheringScreen() {
           <Text style={styles.label}>Date *</Text>
           <TouchableOpacity
             style={styles.dateButton}
-            onPress={() => setShowDatePicker(true)}
+            onPress={() => setShowDatePicker((shown) => !shown)}
           >
             <Text style={styles.dateText}>{date.toLocaleDateString()}</Text>
           </TouchableOpacity>
@@ -315,7 +314,7 @@ export default function EditGatheringScreen() {
           <Text style={styles.label}>Time *</Text>
           <TouchableOpacity
             style={styles.dateButton}
-            onPress={() => setShowTimePicker(true)}
+            onPress={() => setShowTimePicker((shown) => !shown)}
           >
             <Text style={styles.dateText}>
               {time.toLocaleTimeString([], {

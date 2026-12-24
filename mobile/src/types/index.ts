@@ -9,8 +9,8 @@ export interface Gathering {
   _id: string;
   name: string;
   image?: string;
-  coverImage?: string;
-  animatedBackground?: string;
+  coverImage?: string | null;
+  animatedBackground?: string | null;
   date: string;
   time: string;
   address: string;

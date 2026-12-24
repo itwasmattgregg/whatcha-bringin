@@ -22,6 +22,7 @@ import {
   AnimatedBackgroundType,
   AnimatedBackground,
 } from '../components/AnimatedBackgrounds';
+import { toDateString } from '../utils/dates';
 
 const formatBackgroundLabel = (value?: AnimatedBackgroundType) => {
   if (!value) return 'None';
@@ -77,7 +78,7 @@ export default function CreateGatheringScreen() {
     } = {
       name,
       address,
-      date: date.toISOString().split('T')[0],
+      date: toDateString(date),
       time: time.toTimeString().slice(0, 5),
     };
 
@@ -103,7 +104,7 @@ export default function CreateGatheringScreen() {
     }
 
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [16, 9],
       quality: 1,
@@ -113,8 +114,6 @@ export default function CreateGatheringScreen() {
     if (!result.canceled && result.assets && result.assets[0]) {
       const asset = result.assets[0];
       if (asset.uri) {
-        setCoverImage(asset.uri);
-
         try {
           const manipulatedImage = await ImageManipulator.manipulateAsync(
             asset.uri,
@@ -127,6 +126,7 @@ export default function CreateGatheringScreen() {
           );
 
           if (manipulatedImage.base64) {
+            setCoverImage(asset.uri);
             setCoverImageBase64(
               `data:image/jpeg;base64,${manipulatedImage.base64}`
             );
@@ -180,7 +180,7 @@ export default function CreateGatheringScreen() {
           <Text style={styles.label}>Date *</Text>
           <TouchableOpacity
             style={styles.dateButton}
-            onPress={() => setShowDatePicker(true)}
+            onPress={() => setShowDatePicker((shown) => !shown)}
           >
             <Text style={styles.dateText}>{date.toLocaleDateString()}</Text>
           </TouchableOpacity>
@@ -204,7 +204,7 @@ export default function CreateGatheringScreen() {
           <Text style={styles.label}>Time *</Text>
           <TouchableOpacity
             style={styles.dateButton}
-            onPress={() => setShowTimePicker(true)}
+            onPress={() => setShowTimePicker((shown) => !shown)}
           >
             <Text style={styles.dateText}>
               {time.toLocaleTimeString([], {

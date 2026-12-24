@@ -1,26 +1,42 @@
 import type { NextApiResponse } from 'next';
 import { getDb } from '../../../../lib/db';
 import { withAuth, AuthenticatedRequest } from '../../../../lib/middleware';
-import { generateMagicCode } from '../../../../lib/twilio';
-import { hashInviteCode } from '../../../../lib/inviteCodes';
+import {
+  generateInviteCode,
+  generateInviteToken,
+  hashInviteCode,
+} from '../../../../lib/inviteCodes';
 import { GatheringCollection } from '../../../../models/Gathering';
 import { InviteCollection } from '../../../../models/Invite';
-import { ObjectId } from 'mongodb';
+import type { Db } from 'mongodb';
+import { parseObjectId } from '../../../../lib/objectId';
+
+async function generateUniqueCode(db: Db): Promise<string> {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const code = generateInviteCode();
+    const taken = await db
+      .collection(InviteCollection)
+      .findOne({ code }, { projection: { _id: 1 } });
+    if (!taken) {
+      return code;
+    }
+  }
+  throw new Error('Could not generate a unique invite code');
+}
 
 async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
   if (req.method !== 'GET' && req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const { id } = req.query;
+  const gatheringId = parseObjectId(req.query.id);
 
-  if (!id || typeof id !== 'string') {
+  if (!gatheringId) {
     return res.status(400).json({ error: 'Invalid gathering ID' });
   }
 
   try {
     const db = await getDb();
-    const gatheringId = new ObjectId(id);
     const gatheringFilter = { _id: gatheringId, deletedAt: { $exists: false } };
 
     // Verify gathering exists and user is host
@@ -42,23 +58,20 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
     let invite = await db.collection(InviteCollection).findOne({ gatheringId });
 
     if (!invite) {
-      // Generate invite code
-      const code = generateMagicCode();
-      const hashedCode = hashInviteCode(code);
-
-      // Create invite
-      const result = await db.collection(InviteCollection).insertOne({
-        gatheringId,
-        status: 'pending',
-        code,
-        hashedCode,
-        createdAt: new Date(),
-        acceptedUserIds: [],
-      });
-
-      invite = await db
-        .collection(InviteCollection)
-        .findOne({ _id: result.insertedId });
+      // Upsert so that concurrent requests share one invite
+      invite = await db.collection(InviteCollection).findOneAndUpdate(
+        { gatheringId },
+        {
+          $setOnInsert: {
+            status: 'pending',
+            code: await generateUniqueCode(db),
+            hashedCode: generateInviteToken(),
+            createdAt: new Date(),
+            acceptedUserIds: [],
+          },
+        },
+        { upsert: true, returnDocument: 'after' }
+      );
     }
 
     // Ensure we always have a hashed code stored
@@ -78,7 +91,7 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
     }/invite/${invite!.hashedCode}`;
     const shareMessage = `You're invited to "${gathering.name}"! 🎉
 
-📅 ${new Date(gathering.date).toLocaleDateString()} at ${gathering.time}
+📅 ${new Date(gathering.date).toLocaleDateString('en-US', { timeZone: 'UTC' })} at ${gathering.time}
 📍 ${gathering.address}
 
 Join us in Watcha Bringin! Use in-app code: ${invite!.code}

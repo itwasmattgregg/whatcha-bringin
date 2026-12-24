@@ -14,11 +14,12 @@ export default function Donate() {
           content='Support the development of Watcha Bringin by buying the developer a coffee!'
         />
         <meta
+          key='og:title'
           property='og:title'
           content='Support Watcha Bringin - Buy Me a Coffee'
         />
-        <meta property='og:description' content={META_DESCRIPTION} />
-        <link rel='canonical' href={canonicalUrl} />
+        <meta key='og:description' property='og:description' content={META_DESCRIPTION} />
+        <link key='canonical' rel='canonical' href={canonicalUrl} />
       </Head>
       <main className='min-h-screen bg-gradient-to-b from-green-50 to-white flex items-center justify-center p-8'>
         <div className='max-w-2xl w-full text-center'>

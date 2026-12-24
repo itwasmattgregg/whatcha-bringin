@@ -28,11 +28,8 @@ export default function VerifyCodeScreen() {
     mutationFn: ({ phone, code: verificationCode }: { phone: string; code: string }) =>
       authService.verifyCode(phone, verificationCode),
     onSuccess: async (data) => {
+      // AppNavigator switches to the signed-in stack once the user is set
       await setAuth(data.user, data.token);
-      navigation.reset({
-        index: 0,
-        routes: [{ name: 'Main' as never }],
-      });
     },
     onError: (error: any) => {
       Alert.alert('Error', error.response?.data?.error || 'Invalid verification code');
@@ -83,10 +80,10 @@ export default function VerifyCodeScreen() {
     
     // Handle single character input (normal typing)
     const newCode = [...code];
-    newCode[index] = value;
+    newCode[index] = value.replace(/\D/g, '');
     setCode(newCode);
     
-    if (value && index < 5) {
+    if (newCode[index] && index < 5) {
       inputRefs.current[index + 1]?.focus();
     }
     
@@ -136,6 +133,8 @@ export default function VerifyCodeScreen() {
               onChangeText={(value) => handleCodeChange(value, index)}
               onKeyPress={({ nativeEvent }) => handleKeyPress(nativeEvent.key, index)}
               keyboardType="number-pad"
+              textContentType={index === 0 ? 'oneTimeCode' : 'none'}
+              autoComplete={index === 0 ? 'one-time-code' : 'off'}
               maxLength={index === 0 ? 6 : 1}
               selectTextOnFocus
             />

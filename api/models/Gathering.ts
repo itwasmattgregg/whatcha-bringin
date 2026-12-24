@@ -5,7 +5,7 @@ export interface Gathering {
   name: string;
   image?: string | null;
   coverImage?: string | null; // Cover image URL (uploaded to Cloudinary)
-  animatedBackground?: string; // Animated background name (e.g., 'confetti', 'stars', etc.)
+  animatedBackground?: string | null; // Animated background name (e.g., 'confetti', 'stars', etc.)
   date: string;
   time: string;
   address: string;

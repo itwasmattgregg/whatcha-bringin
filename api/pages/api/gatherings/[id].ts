@@ -1,10 +1,12 @@
-import type { NextApiRequest, NextApiResponse } from 'next';
+import type { NextApiResponse } from 'next';
 import { getDb } from '../../../lib/db';
 import { withAuth, AuthenticatedRequest } from '../../../lib/middleware';
 import { uploadImage } from '../../../lib/cloudinary';
 import type { Gathering } from '../../../models/Gathering';
 import { GatheringCollection } from '../../../models/Gathering';
-import { ObjectId } from 'mongodb';
+import { canAccessGathering } from '../../../lib/access';
+import { updateGatheringSchema } from '../../../lib/gatheringSchemas';
+import { parseObjectId } from '../../../lib/objectId';
 import { z } from 'zod';
 
 // Configure body parser for larger payloads (images)
@@ -17,15 +19,14 @@ export const config = {
 };
 
 async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
-  const { id } = req.query;
+  const gatheringId = parseObjectId(req.query.id);
   
-  if (!id || typeof id !== 'string') {
+  if (!gatheringId) {
     return res.status(400).json({ error: 'Invalid gathering ID' });
   }
   
   try {
     const db = await getDb();
-    const gatheringId = new ObjectId(id);
     const gatherings = db.collection(GatheringCollection);
     const gatheringFilter = { _id: gatheringId, deletedAt: { $exists: false } };
     
@@ -34,6 +35,10 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       
       if (!gathering) {
         return res.status(404).json({ error: 'Gathering not found' });
+      }
+      
+      if (!(await canAccessGathering(db, gathering, parseObjectId(req.userId)!))) {
+        return res.status(403).json({ error: 'You have not joined this gathering' });
       }
       
       return res.status(200).json(gathering);
@@ -50,17 +55,7 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
         return res.status(403).json({ error: 'Only the host can update this gathering' });
       }
       
-      const updateSchema = z.object({
-        name: z.string().min(1).optional(),
-        date: z.string().optional(),
-        time: z.string().optional(),
-        address: z.string().min(1).optional(),
-        coverImage: z.string().optional(), // Base64 image data
-        animatedBackground: z.enum(['confetti', 'stars', 'waves', 'gradient', 'particles', 'rainbow', 'aurora', 'bubbles', 'sparkles', 'cosmic']).optional(),
-        removeCoverImage: z.boolean().optional(),
-      });
-      
-      const updates = updateSchema.parse(req.body);
+      const updates = updateGatheringSchema.parse(req.body);
       const updateData: Partial<Gathering> & { updatedAt: Date } = {
         updatedAt: new Date(),
       };
@@ -108,6 +103,9 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
     
     return res.status(405).json({ error: 'Method not allowed' });
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'Invalid request', details: error.issues });
+    }
     console.error('Error handling gathering:', error);
     return res.status(500).json({ error: 'Internal server error' });
   }
