@@ -2,6 +2,7 @@ import type { AppProps } from 'next/app';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { Analytics } from '@vercel/analytics/next';
+import { Figtree, Fraunces } from 'next/font/google';
 import '../styles/globals.css';
 import {
   defaultSeo,
@@ -10,12 +11,24 @@ import {
   SITE_NAME,
 } from '../lib/seo';
 
+const fraunces = Fraunces({
+  subsets: ['latin'],
+  variable: '--font-fraunces',
+  display: 'swap',
+});
+
+const figtree = Figtree({
+  subsets: ['latin'],
+  variable: '--font-figtree',
+  display: 'swap',
+});
+
 export default function App({ Component, pageProps }: AppProps) {
   const router = useRouter();
   const canonicalUrl = buildCanonicalUrl(router.asPath?.split('?')[0] || '/');
 
   return (
-    <>
+    <div className={`${fraunces.variable} ${figtree.variable}`}>
       <Head>
         <title>{defaultSeo.title}</title>
         <meta name='description' content={defaultSeo.description} />
@@ -38,6 +51,6 @@ export default function App({ Component, pageProps }: AppProps) {
       </Head>
       <Component {...pageProps} />
       <Analytics />
-    </>
+    </div>
   );
 }

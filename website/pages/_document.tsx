@@ -7,8 +7,6 @@ class MyDocument extends Document {
       <Html lang="en">
         <Head>
           <meta name="application-name" content={SITE_NAME} />
-          <link rel="preconnect" href="https://fonts.googleapis.com" />
-          <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         </Head>
         <body className="antialiased">
           <Main />
@@ -20,4 +18,3 @@ class MyDocument extends Document {
 }
 
 export default MyDocument;
-
