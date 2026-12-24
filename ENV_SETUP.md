@@ -16,7 +16,6 @@ JWT_SECRET=your-secret-key-here-change-in-production
 TWILIO_ACCOUNT_SID=your-twilio-account-sid
 TWILIO_AUTH_TOKEN=your-twilio-auth-token
 TWILIO_VERIFY_SERVICE_SID=your-verify-service-sid
-TWILIO_PHONE_NUMBER=+1234567890
 
 # Cloudinary
 CLOUDINARY_CLOUD_NAME=your-cloudinary-cloud-name
@@ -59,9 +58,6 @@ EXPO_PUBLIC_API_URL=http://localhost:3000/api
 
 # For production, use your deployed API URL
 # EXPO_PUBLIC_API_URL=https://api.whatcha-bringin.app/api
-
-# reCAPTCHA Site Key (for feedback form)
-EXPO_PUBLIC_RECAPTCHA_SITE_KEY=your-recaptcha-site-key
 ```
 
 ## Website
@@ -95,7 +91,6 @@ NEXT_PUBLIC_RECAPTCHA_SITE_KEY=your-recaptcha-site-key
    - Click "Create new Verify Service"
    - Copy the Service SID (starts with `VA...`)
    - This is your `TWILIO_VERIFY_SERVICE_SID`
-4. Purchase a phone number for sending SMS invites (optional, only needed for gathering invites)
 
 ### Cloudinary
 1. Sign up at [Cloudinary](https://cloudinary.com/)
@@ -111,7 +106,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 1. Sign up at [Google reCAPTCHA](https://www.google.com/recaptcha/admin)
 2. Create a new site with reCAPTCHA v3
 3. Add your domain(s)
-4. Copy the Site Key (for mobile app: `EXPO_PUBLIC_RECAPTCHA_SITE_KEY`)
+4. Copy the Site Key (for website: `NEXT_PUBLIC_RECAPTCHA_SITE_KEY`)
 5. Copy the Secret Key (for API: `RECAPTCHA_SECRET_KEY`)
 
 ### Email Setup (for feedback notifications)

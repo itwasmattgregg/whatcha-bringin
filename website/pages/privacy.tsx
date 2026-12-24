@@ -32,20 +32,21 @@ export default function PrivacyPolicy() {
           name="description"
           content="Learn how Watcha Bringin collects, uses, and protects your information when you plan potluck gatherings with friends."
         />
-        <meta property="og:title" content={`Privacy Policy — ${SITE_NAME}`} />
+        <meta key="og:title" property="og:title" content={`Privacy Policy — ${SITE_NAME}`} />
         <meta
+          key="og:description"
           property="og:description"
           content="Transparency on the data we collect, how we use it, and the controls you have when using Watcha Bringin."
         />
-        <meta property="og:image" content={socialImage} />
-        <meta property="og:url" content={canonicalUrl} />
+        <meta key="og:image" property="og:image" content={socialImage} />
+        <meta key="og:url" property="og:url" content={canonicalUrl} />
         <meta name="twitter:title" content={`Privacy Policy — ${SITE_NAME}`} />
         <meta
           name="twitter:description"
           content="Transparency on the data we collect, how we use it, and the controls you have when using Watcha Bringin."
         />
         <meta name="twitter:image" content={socialImage} />
-        <link rel="canonical" href={canonicalUrl} />
+        <link key="canonical" rel="canonical" href={canonicalUrl} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(policyJsonLd) }}

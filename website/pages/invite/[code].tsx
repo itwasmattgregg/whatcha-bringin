@@ -2,12 +2,8 @@ import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import DownloadCtas from '../../components/DownloadCtas';
 import { buildCanonicalUrl, getAbsoluteSocialImage, SITE_NAME } from '../../lib/seo';
-
-type ExtendedWindow = Window & {
-  MSStream?: unknown;
-  opera?: string;
-};
 
 interface Gathering {
   _id: string;
@@ -32,24 +28,6 @@ export default function InvitePage() {
   const [inviteData, setInviteData] = useState<InviteData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [appStoreUrl, setAppStoreUrl] = useState<string | null>(null);
-  const [isClient, setIsClient] = useState(false);
-
-  useEffect(() => {
-    setIsClient(true);
-    if (typeof window !== 'undefined') {
-      const extendedWindow = window as ExtendedWindow;
-      const userAgent =
-        navigator.userAgent || navigator.vendor || extendedWindow.opera || '';
-      
-      if (/iPad|iPhone|iPod/.test(userAgent) && !extendedWindow.MSStream) {
-        setAppStoreUrl('https://apps.apple.com/app/watcha-bringin'); // Placeholder
-      } else if (/android/i.test(userAgent)) {
-        setAppStoreUrl('https://play.google.com/store/apps/details?id=com.watchabringin'); // Placeholder
-      }
-    }
-  }, []);
-
   useEffect(() => {
     if (!code || typeof code !== 'string') return;
 
@@ -58,7 +36,9 @@ export default function InvitePage() {
         setLoading(true);
         // Use the API URL from environment or default to localhost for development
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
-        const response = await fetch(`${apiUrl}/invites/${code}`);
+        const response = await fetch(
+          `${apiUrl}/invites/${encodeURIComponent(code)}`
+        );
         
         if (!response.ok) {
           if (response.status === 404) {
@@ -90,6 +70,8 @@ export default function InvitePage() {
         year: 'numeric',
         month: 'long',
         day: 'numeric',
+        // Dates have no time zone and parse as UTC midnight
+        timeZone: 'UTC',
       });
     } catch {
       return dateString;
@@ -104,7 +86,8 @@ export default function InvitePage() {
       <>
         <Head>
           <title>Loading Invite - Watcha Bringin</title>
-          <link rel="canonical" href={canonicalUrl} />
+          <meta name="robots" content="noindex, nofollow" />
+          <link key="canonical" rel="canonical" href={canonicalUrl} />
         </Head>
         <main className="min-h-screen bg-gradient-to-b from-green-50 to-white flex items-center justify-center">
           <div className="text-center">
@@ -122,7 +105,7 @@ export default function InvitePage() {
         <Head>
           <title>Invite Not Found - Watcha Bringin</title>
           <meta name="robots" content="noindex, follow" />
-          <link rel="canonical" href={canonicalUrl} />
+          <link key="canonical" rel="canonical" href={canonicalUrl} />
         </Head>
         <main className="min-h-screen bg-gradient-to-b from-green-50 to-white flex items-center justify-center px-4">
           <div className="text-center max-w-md">
@@ -146,25 +129,28 @@ export default function InvitePage() {
   return (
     <>
       <Head>
+        {/* Invites show the host's address, so keep them out of search */}
+        <meta name="robots" content="noindex, nofollow" />
         <title>{`You're Invited to ${gathering.name} - Watcha Bringin`}</title>
         <meta
           name="description"
           content={`You're invited to ${gathering.name} on ${formatDate(gathering.date)} at ${gathering.time}. Join us in Watcha Bringin!`}
         />
-        <meta property="og:title" content={`You're Invited to ${gathering.name} - ${SITE_NAME}`} />
+        <meta key="og:title" property="og:title" content={`You're Invited to ${gathering.name} - ${SITE_NAME}`} />
         <meta
+          key="og:description"
           property="og:description"
           content={`Join the ${gathering.name} gathering on Watcha Bringin. View the invite for details and download the app to RSVP.`}
         />
-        <meta property="og:image" content={socialImage} />
-        <meta property="og:url" content={canonicalUrl} />
+        <meta key="og:image" property="og:image" content={socialImage} />
+        <meta key="og:url" property="og:url" content={canonicalUrl} />
         <meta name="twitter:title" content={`You're Invited to ${gathering.name} - ${SITE_NAME}`} />
         <meta
           name="twitter:description"
           content={`Join ${gathering.name} on Watcha Bringin to see what everyone is bringing.`}
         />
         <meta name="twitter:image" content={socialImage} />
-        <link rel="canonical" href={canonicalUrl} />
+        <link key="canonical" rel="canonical" href={canonicalUrl} />
       </Head>
       <main className="min-h-screen bg-gradient-to-b from-green-50 to-white">
         <div className="container mx-auto px-4 py-12 max-w-2xl">
@@ -225,35 +211,9 @@ export default function InvitePage() {
               Use the invite code <strong className="font-mono text-green-600">{inviteData.invite.code}</strong> in the app to join this gathering.
             </p>
             
-            {isClient && appStoreUrl ? (
-              <a
-                href={appStoreUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-block bg-green-500 hover:bg-green-600 text-white font-semibold py-4 px-8 rounded-lg transition-colors text-lg"
-              >
-                Download App
-              </a>
-            ) : (
-              <div className="space-y-3">
-                <a
-                  href="https://apps.apple.com/app/watcha-bringin"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block bg-black hover:bg-gray-800 text-white font-semibold py-4 px-8 rounded-lg transition-colors"
-                >
-                  Download for iOS
-                </a>
-                <a
-                  href="https://play.google.com/store/apps/details?id=com.watchabringin"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block bg-green-600 hover:bg-green-700 text-white font-semibold py-4 px-8 rounded-lg transition-colors"
-                >
-                  Download for Android
-                </a>
-              </div>
-            )}
+            <div className="flex justify-center">
+              <DownloadCtas />
+            </div>
           </div>
 
           {/* Back to Home */}

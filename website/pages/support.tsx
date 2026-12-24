@@ -25,7 +25,6 @@ export default function SupportPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [isRecaptchaLoaded, setIsRecaptchaLoaded] = useState(false);
 
   useEffect(() => {
     if (!RECAPTCHA_SITE_KEY || typeof window === 'undefined') {
@@ -33,7 +32,6 @@ export default function SupportPage() {
     }
 
     if (window.grecaptcha) {
-      setIsRecaptchaLoaded(true);
       return;
     }
 
@@ -41,10 +39,8 @@ export default function SupportPage() {
     script.src = `https://www.google.com/recaptcha/api.js?render=${RECAPTCHA_SITE_KEY}`;
     script.async = true;
     script.defer = true;
-    script.onload = () => setIsRecaptchaLoaded(true);
     script.onerror = () => {
       console.warn('Failed to load reCAPTCHA script');
-      setIsRecaptchaLoaded(false);
     };
 
     document.head.appendChild(script);
@@ -57,27 +53,20 @@ export default function SupportPage() {
   }, []);
 
   const executeRecaptcha = async () => {
-    if (
-      !RECAPTCHA_SITE_KEY ||
-      !isRecaptchaLoaded ||
-      typeof window === 'undefined' ||
-      !window.grecaptcha
-    ) {
+    if (!RECAPTCHA_SITE_KEY) {
+      // Only accepted by the API in development
       return 'dev-token';
     }
 
-    try {
-      const token = await window.grecaptcha.execute(RECAPTCHA_SITE_KEY, {
-        action: 'submit',
-      });
-      return token;
-    } catch (error) {
-      console.warn(
-        'reCAPTCHA execution failed, falling back to dev-token',
-        error
+    const { grecaptcha } = window;
+    if (!grecaptcha) {
+      throw new Error(
+        'Spam protection could not load. Please disable any content blockers for this page, or email me instead.'
       );
-      return 'dev-token';
     }
+
+    await new Promise<void>((resolve) => grecaptcha.ready(resolve));
+    return grecaptcha.execute(RECAPTCHA_SITE_KEY, { action: 'submit' });
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -150,14 +139,14 @@ export default function SupportPage() {
           name='description'
           content='Get support for Watcha Bringin, report bugs, or share feature ideas directly with the developer.'
         />
-        <meta property='og:title' content={`Support — ${SITE_NAME}`} />
-        <meta property='og:description' content={META_DESCRIPTION} />
-        <meta property='og:image' content={socialImage} />
-        <meta property='og:url' content={canonicalUrl} />
+        <meta key='og:title' property='og:title' content={`Support — ${SITE_NAME}`} />
+        <meta key='og:description' property='og:description' content={META_DESCRIPTION} />
+        <meta key='og:image' property='og:image' content={socialImage} />
+        <meta key='og:url' property='og:url' content={canonicalUrl} />
         <meta name='twitter:title' content={`Support — ${SITE_NAME}`} />
         <meta name='twitter:description' content={META_DESCRIPTION} />
         <meta name='twitter:image' content={socialImage} />
-        <link rel='canonical' href={canonicalUrl} />
+        <link key='canonical' rel='canonical' href={canonicalUrl} />
       </Head>
       <main className='min-h-screen bg-linear-to-b from-green-50 via-white to-white py-16 px-4'>
         <div className='max-w-5xl mx-auto grid gap-12 lg:grid-cols-2'>
@@ -199,10 +188,13 @@ export default function SupportPage() {
               </div>
 
               <div className='space-y-2'>
-                <label className='text-sm font-semibold text-gray-800'>
+                <label
+                  htmlFor='support-email'
+                  className='text-sm font-semibold text-gray-800'>
                   Your Email *
                 </label>
                 <input
+                  id='support-email'
                   type='email'
                   className='w-full rounded-2xl border border-gray-200 px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-green-500'
                   placeholder='you@example.com'
@@ -213,10 +205,13 @@ export default function SupportPage() {
               </div>
 
               <div className='space-y-2'>
-                <label className='text-sm font-semibold text-gray-800'>
+                <label
+                  htmlFor='support-message'
+                  className='text-sm font-semibold text-gray-800'>
                   Your Message *
                 </label>
                 <textarea
+                  id='support-message'
                   className='w-full rounded-2xl border border-gray-200 px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-green-500 min-h-[160px]'
                   placeholder="Tell me what's on your mind..."
                   maxLength={2000}
@@ -230,13 +225,17 @@ export default function SupportPage() {
               </div>
 
               {errorMessage && (
-                <div className='rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700'>
+                <div
+                  role='alert'
+                  className='rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700'>
                   {errorMessage}
                 </div>
               )}
 
               {successMessage && (
-                <div className='rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700'>
+                <div
+                  role='status'
+                  className='rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700'>
                   {successMessage}
                 </div>
               )}
