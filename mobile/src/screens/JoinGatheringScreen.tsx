@@ -8,6 +8,7 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
+  type TextInputInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -27,7 +28,7 @@ type JoinGatheringNavigationProp = NativeStackNavigationProp<AppStackParamList>;
 
 export default function JoinGatheringScreen() {
   const [code, setCode] = useState(['', '', '', '', '', '']);
-  const inputRefs = useRef<(TextInput | null)[]>([]);
+  const inputRefs = useRef<(TextInputInstance | null)[]>([]);
   const navigation = useNavigation<JoinGatheringNavigationProp>();
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();

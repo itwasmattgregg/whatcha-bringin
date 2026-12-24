@@ -12,7 +12,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Item } from '../types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { gatheringsService } from '../services/gatherings';
-import { Swipeable } from 'react-native-gesture-handler';
+import Swipeable, {
+  type SwipeableMethods,
+} from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 const LAST_USED_NAME_KEY = '@whatcha_bringin_last_used_name';
@@ -34,7 +36,7 @@ export default function ItemCard({
   const [showClaimModal, setShowClaimModal] = useState(false);
   const [name, setName] = useState('');
   const [customDescription, setCustomDescription] = useState('');
-  const swipeableRef = useRef<Swipeable | null>(null);
+  const swipeableRef = useRef<SwipeableMethods | null>(null);
 
   // Load last used name when modal opens
   useEffect(() => {
