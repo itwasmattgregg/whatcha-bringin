@@ -32,7 +32,6 @@ export interface Item {
 export interface Invite {
   _id: string;
   gatheringId: string;
-  phoneNumber?: string; // Optional - no longer required for shareable invites
   status: 'pending' | 'accepted' | 'declined';
   code?: string;
   createdAt: string;

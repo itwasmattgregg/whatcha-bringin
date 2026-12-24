@@ -65,7 +65,7 @@ test.beforeEach(async () => {
   old = `old-${id}`;
   await db
     .collection('users')
-    .insertOne({ _id: host, phoneNumber: `test-${host}`, createdAt: new Date() });
+    .insertOne({ _id: host, createdAt: new Date() });
   await db.collection('gatherings').insertOne({
     _id: id,
     hostId: host,

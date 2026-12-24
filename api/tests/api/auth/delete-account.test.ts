@@ -62,14 +62,12 @@ test.beforeEach(async () => {
 
     // Create test user
     const testUserResult = await db.collection(UserCollection).insertOne({
-      phoneNumber: '+15501111111',
       createdAt: new Date(),
     });
     testUserId = testUserResult.insertedId;
 
     // Create another user for testing isolation
     const otherUserResult = await db.collection(UserCollection).insertOne({
-      phoneNumber: '+15502222222',
       createdAt: new Date(),
     });
     otherUserId = otherUserResult.insertedId;
@@ -134,7 +132,7 @@ test.afterEach(async () => {
     if (testDb) {
       try {
         await testDb.collection(UserCollection).deleteMany({
-          phoneNumber: { $in: ['+15501111111', '+15502222222'] },
+          _id: { $in: [testUserId, otherUserId] },
         });
         await testDb.collection(GatheringCollection).deleteMany({
           name: { $in: ['Test Gathering', 'Other Gathering'] },
@@ -155,7 +153,6 @@ test('should delete account with no associated data', async () => {
     // Create a user with no data
     const db = await getDb();
     const cleanUserResult = await db.collection(UserCollection).insertOne({
-      phoneNumber: '+15509999999',
       createdAt: new Date(),
     });
     const cleanUserId = cleanUserResult.insertedId;

@@ -36,23 +36,9 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
         : new Date().toISOString().split('T')[0];
 
       const invitesCollection = db.collection(InviteCollection);
-      const user = await db.collection('users').findOne({ _id: userObjectId });
-
-      type InviteFilter =
-        | { acceptedUserIds: ObjectId }
-        | { phoneNumber: string; status: string };
-
-      const inviteFilters: InviteFilter[] = [{ acceptedUserIds: userObjectId }];
-
-      if (user?.phoneNumber) {
-        inviteFilters.push({
-          phoneNumber: user.phoneNumber,
-          status: 'accepted',
-        });
-      }
 
       const acceptedInvites = await invitesCollection
-        .find({ $or: inviteFilters })
+        .find({ acceptedUserIds: userObjectId })
         .project({ gatheringId: 1 })
         .toArray();
 

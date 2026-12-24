@@ -83,8 +83,7 @@ export default function PrivacyPolicy() {
               <li>
                 <strong>Account details:</strong> A random account ID and
                 sign-in keys stored on your phone, plus display names you
-                enter. Accounts created when the app used phone number sign-in
-                also have a phone number.
+                enter.
               </li>
               <li>
                 <strong>Gathering content:</strong> Event names, descriptions,
