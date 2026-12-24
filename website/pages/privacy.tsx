@@ -6,7 +6,7 @@ import {
   getAbsoluteSocialImage,
 } from '../lib/seo';
 
-const LAST_UPDATED = 'November 14, 2025';
+const LAST_UPDATED = 'December 24, 2026';
 
 export default function PrivacyPolicy() {
   const canonicalUrl = buildCanonicalUrl('/privacy');
@@ -81,20 +81,20 @@ export default function PrivacyPolicy() {
             </h2>
             <ul className="list-disc list-inside space-y-2 text-gray-700 leading-relaxed">
               <li>
-                <strong>Account details:</strong> Phone numbers, display names,
-                and verification codes required to authenticate you via SMS or
-                magic link.
+                <strong>Account details:</strong> A random account ID and
+                sign-in keys stored on your phone, plus display names you
+                enter. Accounts created when the app used phone number sign-in
+                also have a phone number.
               </li>
               <li>
                 <strong>Gathering content:</strong> Event names, descriptions,
-                dates, locations, images uploaded to Cloudinary, invited guest
-                phone numbers, item assignments, and RSVPs that you add to the
+                dates, locations, images uploaded to Cloudinary, item
+                assignments, and RSVPs that you add to the
                 app.
               </li>
               <li>
                 <strong>Communications:</strong> Messages you send through our
-                support form and limited SMS metadata processed by Twilio (such
-                as the delivery status of invite texts).
+                support form.
               </li>
               <li>
                 <strong>Device &amp; usage data:</strong> App version,
@@ -146,10 +146,6 @@ export default function PrivacyPolicy() {
             </p>
             <ul className="list-disc list-inside space-y-2 text-gray-700 leading-relaxed">
               <li>
-                <strong>Twilio</strong> for delivering SMS authentication codes
-                and invites.
-              </li>
-              <li>
                 <strong>Cloudinary</strong> for securely storing gathering
                 images you upload.
               </li>
@@ -196,13 +192,13 @@ export default function PrivacyPolicy() {
                 sent.
               </li>
               <li>
-                Request a copy of your data or ask us to delete your account by
-                contacting support. We will verify your identity before acting
-                on these requests.
+                Delete your account in the app, or contact support to request a
+                copy of your data. We will verify your identity before acting on
+                these requests.
               </li>
               <li>
                 Opt out of non-essential communications by following unsubscribe
-                links or replying STOP to SMS where applicable.
+                links.
               </li>
             </ul>
           </section>

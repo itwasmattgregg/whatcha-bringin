@@ -1,7 +1,5 @@
 export interface User {
   _id: string;
-  phoneNumber: string;
-  name?: string;
   createdAt: string;
 }
 

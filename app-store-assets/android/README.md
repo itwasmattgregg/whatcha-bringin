@@ -38,7 +38,7 @@ Plan perfect potluck gatherings with friends. Coordinate who's bringing what!
 Watcha Bringin makes planning potluck gatherings with friends easy and fun! 
 
 🎉 KEY FEATURES:
-• Easy phone number authentication - no complicated sign-ups
+• No sign-ups - just open the app and go
 • Send invites via text message - reach your friends instantly
 • Coordinate who's bringing what - see all items at a glance
 • Claim items and add custom descriptions - "I'm bringing my famous mac and cheese!"

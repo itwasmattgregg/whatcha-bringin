@@ -4,7 +4,6 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useAuth } from '../context/AuthContext';
 import AuthScreen from '../screens/AuthScreen';
-import VerifyCodeScreen from '../screens/VerifyCodeScreen';
 import GatheringsListScreen from '../screens/GatheringsListScreen';
 import CreateGatheringScreen from '../screens/CreateGatheringScreen';
 import GatheringDetailScreen from '../screens/GatheringDetailScreen';
@@ -61,7 +60,6 @@ function AuthStack() {
   return (
     <Stack.Navigator screenOptions={stackScreenOptions}>
       <Stack.Screen name="Auth" component={AuthScreen} />
-      <Stack.Screen name="VerifyCode" component={VerifyCodeScreen} />
     </Stack.Navigator>
   );
 }

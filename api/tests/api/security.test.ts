@@ -4,9 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { ObjectId } from 'mongodb';
 import type { NextApiHandler, NextApiRequest, NextApiResponse } from 'next';
 import { getDb } from '../../lib/db';
-import { generateToken } from '../../lib/auth';
+import { createSession } from '../../lib/auth';
 import { escapeHtml } from '../../lib/email';
-import { phoneNumberSchema } from '../../lib/phone';
 import { withinRateLimit } from '../../lib/rateLimit';
 import { verifyRecaptcha } from '../../lib/recaptcha';
 import gatheringsHandler from '../../pages/api/gatherings/index';
@@ -16,8 +15,6 @@ import claimHandler from '../../pages/api/gatherings/[id]/claim-item';
 import inviteHandler from '../../pages/api/gatherings/[id]/invite';
 import inviteLookupHandler from '../../pages/api/invites/[code]';
 import joinHandler from '../../pages/api/invites/[code]/join';
-import sendCodeHandler from '../../pages/api/auth/send-code';
-import verifyCodeHandler from '../../pages/api/auth/verify-code';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Json = any;
@@ -51,7 +48,9 @@ async function call(handler: unknown, options: CallOptions = {}) {
     'x-forwarded-for': options.ip ?? randomUUID(),
   };
   if (options.as) {
-    headers.authorization = `Bearer ${generateToken(options.as.toString())}`;
+    const session = await createSession(await getDb(), options.as);
+    // A deleted account has no session to create
+    headers.authorization = `Bearer ${session?.token ?? 'wbs_gone'}`;
   }
   await (handler as NextApiHandler)(
     {
@@ -291,40 +290,6 @@ test('rate limiter blocks after the limit, including concurrent calls', async ()
     Array.from({ length: 5 }, () => withinRateLimit(key, 3, 86400))
   );
   assert.equal(results.filter(Boolean).length, 3);
-});
-
-test('phone numbers are normalized before validation', () => {
-  for (const input of ['(612) 555-1234', '612-555-1234', '+1 612 555 1234']) {
-    assert.equal(phoneNumberSchema.parse(input), '+16125551234');
-  }
-  assert.equal(phoneNumberSchema.safeParse('12345').success, false);
-});
-
-test('review account logs in, and send-code creates no user', async (t) => {
-  const db = await getDb();
-  const phoneNumber = randomPhone();
-  process.env.TEST_PHONE_NUMBER = phoneNumber;
-  t.after(async () => {
-    delete process.env.TEST_PHONE_NUMBER;
-    delete process.env.TEST_VERIFICATION_CODE;
-    await db.collection('users').deleteMany({ phoneNumber });
-  });
-
-  const sent = await call(sendCodeHandler, {
-    method: 'POST',
-    body: { phoneNumber },
-  });
-  assert.equal(sent.status, 200);
-  assert.equal(await db.collection('users').countDocuments({ phoneNumber }), 0);
-
-  process.env.TEST_VERIFICATION_CODE = '654321';
-  const verified = await call(verifyCodeHandler, {
-    method: 'POST',
-    body: { phoneNumber, code: '654321' },
-  });
-  assert.equal(verified.status, 200);
-  assert.equal(verified.body.user.phoneNumber, phoneNumber);
-  assert.ok(verified.body.token);
 });
 
 test('dev-token is refused in production', async (t) => {

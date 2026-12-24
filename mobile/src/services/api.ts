@@ -27,8 +27,7 @@ apiClient.interceptors.request.use(async (config) => {
 });
 
 apiClient.interceptors.response.use(undefined, async (error) => {
-  // Signing in also returns 401 for a wrong code, but sends no token. A late
-  // response to an old token must not end a newer session.
+  // A late response to an old token must not end a newer session
   const sentAuth = error.config?.headers?.Authorization;
   if (error.response?.status === 401 && sentAuth) {
     const token = await getToken();

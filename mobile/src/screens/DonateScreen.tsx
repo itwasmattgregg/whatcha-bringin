@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation } from '@tanstack/react-query';
+import { shareBackup } from '../services/backup';
 import { feedbackService } from '../services/feedback';
 import { useAuth } from '../context/AuthContext';
 
@@ -53,20 +54,52 @@ export default function DonateScreen() {
     Linking.openURL(BUY_ME_A_COFFEE_URL);
   };
 
-  const handleLogout = () => {
-    Alert.alert('Log Out', 'Are you sure you want to log out?', [
-      {
-        text: 'Cancel',
-        style: 'cancel',
-      },
-      {
-        text: 'Log Out',
-        style: 'destructive',
-        onPress: async () => {
-          await logout();
+  const backupMutation = useMutation({
+    mutationFn: shareBackup,
+    onError: (error: any) => {
+      Alert.alert(
+        'Error',
+        error.response?.data?.error ||
+          error.message ||
+          'Failed to back up your account. Please try again.'
+      );
+    },
+  });
+
+  const handleBackup = () => {
+    Alert.alert(
+      'Back Up Account',
+      'This saves a file that can restore your account on another phone. Anyone who has the file can get into your account, so keep it somewhere private.\n\nReplacing old backups stops earlier files from working and logs out your other phones.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Replace Old Backups',
+          style: 'destructive',
+          onPress: () => backupMutation.mutate(true),
         },
-      },
-    ]);
+        { text: 'Save Backup', onPress: () => backupMutation.mutate(false) },
+      ]
+    );
+  };
+
+  const handleLogout = () => {
+    Alert.alert(
+      'Log Out',
+      "Your account is only on this phone. Without a backup file, you won't be able to get back into it.",
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Log Out',
+          style: 'destructive',
+          onPress: async () => {
+            await logout();
+          },
+        },
+      ]
+    );
   };
 
   const handleDeleteAccount = () => {
@@ -270,6 +303,24 @@ export default function DonateScreen() {
           </TouchableOpacity>
         </View>
 
+        <View style={styles.backupSection}>
+          <Text style={styles.feedbackTitle}>Your Account</Text>
+          <Text style={styles.feedbackDescription}>
+            Your account lives on this phone. Save a backup so you can restore
+            it if you lose or replace your phone.
+          </Text>
+          <TouchableOpacity
+            style={[
+              styles.submitButton,
+              backupMutation.isPending && styles.submitButtonDisabled,
+            ]}
+            onPress={handleBackup}
+            disabled={backupMutation.isPending}
+          >
+            <Text style={styles.submitButtonText}>Back Up Account</Text>
+          </TouchableOpacity>
+        </View>
+
         <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
           <Text style={styles.logoutButtonText}>Log Out</Text>
         </TouchableOpacity>
@@ -329,6 +380,14 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   feedbackSection: {
+    width: '100%',
+    maxWidth: 500,
+    backgroundColor: '#f9f9f9',
+    borderRadius: 16,
+    padding: 20,
+    marginTop: 20,
+  },
+  backupSection: {
     width: '100%',
     maxWidth: 500,
     backgroundColor: '#f9f9f9',
