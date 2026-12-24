@@ -149,7 +149,7 @@ test('phone sign-ins keep their account when the app upgrades', async () => {
   const db = await getDb();
   const { insertedId } = await db
     .collection('users')
-    .insertOne({ phoneNumber: `test-${randomUUID()}`, createdAt: new Date() });
+    .insertOne({ createdAt: new Date() });
   createdIds.push(insertedId.toString());
   const legacy = jwt.sign({ userId: insertedId.toString() }, process.env.JWT_SECRET!, {
     expiresIn: '30d',

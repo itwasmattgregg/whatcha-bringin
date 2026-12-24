@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "vercel-build": "next build && if [ \"$VERCEL_ENV\" = production ]; then tsx scripts/create-indexes.ts; fi",
+    "vercel-build": "next build && if [ \"$VERCEL_ENV\" = production ]; then tsx scripts/create-indexes.ts && tsx scripts/remove-phone-numbers.ts; fi",
     "start": "next start",
     "lint": "eslint",
     "test": "tsx --test --test-force-exit '**/*.test.ts'",

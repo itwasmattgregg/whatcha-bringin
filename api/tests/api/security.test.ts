@@ -64,9 +64,6 @@ async function call(handler: unknown, options: CallOptions = {}) {
   return result;
 }
 
-const randomPhone = () =>
-  `+1550${Math.floor(1000000 + Math.random() * 8999999)}`;
-
 let host: ObjectId;
 let guest: ObjectId;
 let guest2: ObjectId;
@@ -79,7 +76,7 @@ async function createUser() {
   const db = await getDb();
   const { insertedId } = await db
     .collection('users')
-    .insertOne({ phoneNumber: randomPhone(), createdAt: new Date() });
+    .insertOne({ createdAt: new Date() });
   return insertedId;
 }
 
@@ -148,20 +145,6 @@ test('only the host and joined guests can read a gathering', async () => {
     assert.equal((await call(handler, { as: guest, query: { id } })).status, 200);
     assert.equal((await call(handler, { as: host, query: { id } })).status, 200);
   }
-});
-
-test('guests who joined through an old phone invite keep access', async () => {
-  const db = await getDb();
-  const user = await db.collection('users').findOne({ _id: stranger });
-  await db.collection('invites').insertOne({
-    gatheringId: new ObjectId(id),
-    phoneNumber: user!.phoneNumber,
-    status: 'accepted',
-  });
-  assert.equal(
-    (await call(gatheringHandler, { as: stranger, query: { id } })).status,
-    200
-  );
 });
 
 test('only the host can add items', async () => {
