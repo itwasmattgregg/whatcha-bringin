@@ -16,7 +16,8 @@ whatcha-bringin/
 
 ### Prerequisites
 
-- Node.js 20+ 
+- Node.js 22.13+ (required by Expo SDK 58)
+- Xcode 26.4+ for local iOS builds
 - npm or yarn
 - MongoDB (local or MongoDB Atlas)
 - Twilio account (for SMS)
