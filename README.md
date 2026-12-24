@@ -48,7 +48,9 @@ npm run dev
 The API will run on `http://localhost:3000`
 
 Create the MongoDB indexes once per database with `npm run db:indexes`. It is
-safe to re-run.
+safe to re-run. Production deploys on Vercel do this automatically, using the
+project's production variables; preview deploys don't. If the database can't be
+reached, the deploy fails and the previous version stays live.
 
 Uploaded photos are deleted from Cloudinary along with their gathering or
 account, or when a cover image is replaced. `npm run images:cleanup` lists
