@@ -2,14 +2,12 @@
  * Verify Google reCAPTCHA v3 token
  */
 export async function verifyRecaptcha(token: string): Promise<boolean> {
-  // Always allow dev-token (development fallback when reCAPTCHA fails to load)
-  if (token === 'dev-token') {
-    console.warn('Allowing dev-token without reCAPTCHA verification (fallback mode).');
+  // Clients send dev-token when no site key is configured
+  if (token === 'dev-token' && process.env.NODE_ENV !== 'production') {
     return true;
   }
 
   if (!process.env.RECAPTCHA_SECRET_KEY) {
-    // If reCAPTCHA is not configured, allow all tokens (development mode)
     console.warn('reCAPTCHA not configured. Allowing submission without verification.');
     return true;
   }
@@ -29,13 +27,6 @@ export async function verifyRecaptcha(token: string): Promise<boolean> {
     }
 
     const data = await response.json();
-
-    console.log('reCAPTCHA verification result:', {
-      success: data.success,
-      score: data.score,
-      challenge_ts: data.challenge_ts,
-      hostname: data.hostname,
-    });
 
     // reCAPTCHA v3 returns a score from 0.0 to 1.0
     // 1.0 is very likely a human, 0.0 is very likely a bot

@@ -1,16 +1,15 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getDb } from '../../../lib/db';
+import { sendVerificationCode } from '../../../lib/twilio';
+import { normalizePhoneNumber, phoneNumberSchema } from '../../../lib/phone';
 import {
-  sendVerificationCode,
-  normalizePhoneNumber,
-} from '../../../lib/twilio';
-import { UserCollection } from '../../../models/User';
+  getClientIp,
+  tooManyRequests,
+  withinRateLimit,
+} from '../../../lib/rateLimit';
 import { z } from 'zod';
 
 const sendCodeSchema = z.object({
-  phoneNumber: z
-    .string()
-    .regex(/^\+?[1-9]\d{1,14}$/, 'Invalid phone number format'),
+  phoneNumber: phoneNumberSchema,
 });
 
 export default async function handler(
@@ -23,83 +22,35 @@ export default async function handler(
 
   try {
     const { phoneNumber } = sendCodeSchema.parse(req.body);
-    const db = await getDb();
 
-    // Normalize phone number for consistent storage and Twilio Verify
-    const normalizedPhone = normalizePhoneNumber(phoneNumber);
-
-    // Check if user exists, create if not (store normalized phone number)
-    const user = await db
-      .collection(UserCollection)
-      .findOne({ phoneNumber: normalizedPhone });
-
-    if (!user) {
-      await db.collection(UserCollection).insertOne({
-        phoneNumber: normalizedPhone,
-        createdAt: new Date(),
-      });
+    // Every code costs money, so cap them per number and per client
+    const allowed =
+      (await withinRateLimit(`send-code:phone:${phoneNumber}`, 5, 60 * 60)) &&
+      (await withinRateLimit(`send-code:ip:${getClientIp(req)}`, 30, 60 * 60));
+    if (!allowed) {
+      return tooManyRequests(res);
     }
 
-    // Production test account (for app store reviewers)
+    // No SMS for the app store review account, or for +1550 numbers in
+    // development (iOS rejects 555 numbers as invalid). See verify-code.
     const testPhoneNumber = process.env.TEST_PHONE_NUMBER;
-    const normalizedTestPhone = testPhoneNumber
-      ? normalizePhoneNumber(testPhoneNumber)
-      : null;
     const isTestAccount =
-      normalizedTestPhone && normalizedPhone === normalizedTestPhone;
+      Boolean(testPhoneNumber) &&
+      phoneNumber === normalizePhoneNumber(testPhoneNumber!);
+    const isDevTestNumber =
+      process.env.NODE_ENV === 'development' && phoneNumber.startsWith('+1550');
 
-    // Skip sending SMS for test phone numbers (numbers starting with +1550)
-    // Using +1550 instead of +1555 because iOS rejects 555 numbers as invalid
-    // This works in both development and production
-    const isDevTestNumber = normalizedPhone.startsWith('+1550');
-    const isDevelopment = process.env.NODE_ENV === 'development';
-
-    // Debug logging
-    console.log('[AUTH DEBUG]', {
-      incomingPhone: phoneNumber,
-      normalizedPhone,
-      testPhoneNumber,
-      normalizedTestPhone,
-      isTestAccount,
-      isDevTestNumber,
-      isDevelopment,
-    });
-
-    if (isTestAccount) {
-      console.log(
-        `[TEST ACCOUNT] Skipping SMS for test account ${normalizedPhone}. Use configured test code to verify.`
-      );
-      return res.status(200).json({
-        success: true,
-        message: 'Verification code sent (test account)',
-        testAccount: true,
-      });
+    if (isTestAccount || isDevTestNumber) {
+      return res
+        .status(200)
+        .json({ success: true, message: 'Verification code sent' });
     }
 
-    if (isDevTestNumber) {
-      const mode = isDevelopment ? 'DEV MODE' : 'PRODUCTION';
-      console.log(
-        `[${mode}] Skipping SMS for test number ${normalizedPhone}. Use code "123456" to verify.`
-      );
-      return res.status(200).json({
-        success: true,
-        message: 'Verification code sent (test number - use code 123456)',
-        devMode: true,
-      });
-    }
-
-    // Send verification code via Twilio Verify (uses normalized phone internally)
     try {
-      const verificationSid = await sendVerificationCode(normalizedPhone);
-      console.log(
-        `Verification code sent to ${normalizedPhone}. Verification SID: ${verificationSid}`
-      );
-
-      return res.status(200).json({
-        success: true,
-        message: 'Verification code sent',
-        verificationSid, // Optional: return SID for debugging
-      });
+      await sendVerificationCode(phoneNumber);
+      return res
+        .status(200)
+        .json({ success: true, message: 'Verification code sent' });
     } catch (verifyError) {
       const twilioError =
         typeof verifyError === 'object' && verifyError !== null

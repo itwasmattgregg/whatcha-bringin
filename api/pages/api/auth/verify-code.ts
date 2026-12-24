@@ -1,15 +1,15 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getDb } from '../../../lib/db';
-import { verifyCode, normalizePhoneNumber } from '../../../lib/twilio';
+import { verifyCode } from '../../../lib/twilio';
+import { normalizePhoneNumber, phoneNumberSchema } from '../../../lib/phone';
+import { tooManyRequests, withinRateLimit } from '../../../lib/rateLimit';
 import { generateToken } from '../../../lib/auth';
 import { UserCollection } from '../../../models/User';
 import { z } from 'zod';
 
 const verifyCodeSchema = z.object({
-  phoneNumber: z
-    .string()
-    .regex(/^\+?[1-9]\d{1,14}$/, 'Invalid phone number format'),
-  code: z.string().length(6, 'Code must be 6 digits'),
+  phoneNumber: phoneNumberSchema,
+  code: z.string().regex(/^\d{6}$/, 'Code must be 6 digits'),
 });
 
 export default async function handler(
@@ -22,48 +22,36 @@ export default async function handler(
 
   try {
     const { phoneNumber, code } = verifyCodeSchema.parse(req.body);
-    const db = await getDb();
 
-    // Normalize phone number to match the format used when sending the code
-    const normalizedPhone = normalizePhoneNumber(phoneNumber);
+    if (!(await withinRateLimit(`verify-code:${phoneNumber}`, 10, 15 * 60))) {
+      return tooManyRequests(res);
+    }
 
-    // Production test account (for app store reviewers)
+    // App store review account: only active when both variables are set
     const testPhoneNumber = process.env.TEST_PHONE_NUMBER;
-    const testCode = process.env.TEST_VERIFICATION_CODE || '000000';
-    const isTestAccount =
-      testPhoneNumber &&
-      normalizedPhone === normalizePhoneNumber(testPhoneNumber);
-    const isTestCodeMatch = code === testCode;
+    const testCode = process.env.TEST_VERIFICATION_CODE;
+    const isTestLogin =
+      Boolean(testPhoneNumber && testCode) &&
+      phoneNumber === normalizePhoneNumber(testPhoneNumber!) &&
+      code === testCode;
 
-    // Development mode: Allow test code "123456" for test phone numbers (numbers starting with +1550)
-    // Using +1550 instead of +1555 because iOS rejects 555 numbers as invalid
-    const isDevTestNumber = normalizedPhone.startsWith('+1550');
-    const isDevelopment = process.env.NODE_ENV === 'development';
-    const isDevTestCode = code === '123456';
+    // Development only: any +1550 number works with code 123456
+    const isDevLogin =
+      process.env.NODE_ENV === 'development' &&
+      phoneNumber.startsWith('+1550') &&
+      code === '123456';
 
-    let isVerified = false;
+    let isVerified = isTestLogin || isDevLogin;
 
-    if (isTestAccount && isTestCodeMatch) {
-      console.log(
-        `[TEST ACCOUNT] Test code accepted for test account ${normalizedPhone}`
-      );
-      isVerified = true;
-    } else if (isDevelopment && isDevTestNumber && isDevTestCode) {
-      console.log(
-        `[DEV MODE] Test code accepted for test number ${normalizedPhone}`
-      );
-      isVerified = true;
-    } else {
-      // Verify code using Twilio Verify API (uses normalized phone internally)
+    if (!isVerified) {
       try {
-        isVerified = await verifyCode(normalizedPhone, code);
+        isVerified = await verifyCode(phoneNumber, code);
       } catch (verifyError) {
         const twilioError = verifyError as {
           code?: number;
           message?: string;
           status?: number;
         };
-        console.error('Twilio Verify check error:', twilioError);
 
         // Handle specific Twilio error codes
         if (twilioError.code === 60200) {
@@ -94,20 +82,12 @@ export default async function handler(
         .json({ error: 'Invalid or expired verification code' });
     }
 
-    // Get or create user (use normalized phone number for consistency)
-    let user = await db
-      .collection(UserCollection)
-      .findOne({ phoneNumber: normalizedPhone });
-
-    if (!user) {
-      const result = await db.collection(UserCollection).insertOne({
-        phoneNumber: normalizedPhone,
-        createdAt: new Date(),
-      });
-      user = await db
-        .collection(UserCollection)
-        .findOne({ _id: result.insertedId });
-    }
+    const db = await getDb();
+    const user = await db.collection(UserCollection).findOneAndUpdate(
+      { phoneNumber },
+      { $setOnInsert: { createdAt: new Date() } },
+      { upsert: true, returnDocument: 'after' }
+    );
 
     // Generate token
     const token = generateToken(user!._id.toString());

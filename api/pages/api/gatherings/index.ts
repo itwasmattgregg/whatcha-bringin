@@ -1,6 +1,7 @@
-import type { NextApiRequest, NextApiResponse } from 'next';
+import type { NextApiResponse } from 'next';
 import { getDb } from '../../../lib/db';
 import { withAuth, AuthenticatedRequest } from '../../../lib/middleware';
+import { createGatheringSchema } from '../../../lib/gatheringSchemas';
 import { uploadImage } from '../../../lib/cloudinary';
 import type { Gathering } from '../../../models/Gathering';
 import { GatheringCollection } from '../../../models/Gathering';
@@ -17,29 +18,6 @@ export const config = {
   },
 };
 
-const createGatheringSchema = z.object({
-  name: z.string().min(1, 'Name is required'),
-  image: z.string().optional(),
-  coverImage: z.string().optional(), // Base64 image data
-  animatedBackground: z
-    .enum([
-      'confetti',
-      'stars',
-      'waves',
-      'gradient',
-      'particles',
-      'rainbow',
-      'aurora',
-      'bubbles',
-      'sparkles',
-      'cosmic',
-    ])
-    .optional(),
-  date: z.string(),
-  time: z.string(),
-  address: z.string().min(1, 'Address is required'),
-});
-
 async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
   if (req.method === 'GET') {
     try {
@@ -50,7 +28,12 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
         typeof req.query.range === 'string' && req.query.range === 'past'
           ? 'past'
           : 'upcoming';
-      const todayIso = new Date().toISOString().split('T')[0];
+      // Dates are stored without a time zone, so the client says what "today" is
+      // for the user. UTC would move tonight's party to "past" in the Americas.
+      const clientToday = z.iso.date().safeParse(req.query.today);
+      const todayIso = clientToday.success
+        ? clientToday.data
+        : new Date().toISOString().split('T')[0];
 
       const invitesCollection = db.collection(InviteCollection);
       const user = await db.collection('users').findOne({ _id: userObjectId });

@@ -5,15 +5,22 @@ import { verifyRecaptcha } from '../../lib/recaptcha';
 import { sendFeedbackEmail } from '../../lib/email';
 import { z } from 'zod';
 import { createGithubIssue } from '../../lib/github';
+import { getTokenUserId } from '../../lib/middleware';
+import {
+  getClientIp,
+  tooManyRequests,
+  withinRateLimit,
+} from '../../lib/rateLimit';
 
 const feedbackSchema = z.object({
-  email: z.string().email('Invalid email address'),
+  email: z.email('Invalid email address'),
   message: z
     .string()
     .min(10, 'Message must be at least 10 characters')
     .max(2000, 'Message is too long'),
   type: z.enum(['praise', 'bug', 'feature-request', 'other']).optional(),
-  recaptchaToken: z.string().min(1, 'reCAPTCHA token is required'),
+  // Not needed from signed-in app users
+  recaptchaToken: z.string().optional(),
 });
 
 export default async function handler(
@@ -39,15 +46,15 @@ export default async function handler(
       req.body
     );
 
-    console.log('Feedback submission received:', {
-      email,
-      type,
-      messageLength: message.length,
-      hasToken: !!recaptchaToken,
-    });
+    const ipAddress = getClientIp(req);
+    if (!(await withinRateLimit(`feedback:ip:${ipAddress}`, 10, 60 * 60))) {
+      return tooManyRequests(res);
+    }
 
-    // Verify reCAPTCHA
-    const isHuman = await verifyRecaptcha(recaptchaToken);
+    // App users already proved they're human by verifying a phone number
+    const isHuman =
+      getTokenUserId(req) !== null ||
+      (Boolean(recaptchaToken) && (await verifyRecaptcha(recaptchaToken!)));
     if (!isHuman) {
       console.error('reCAPTCHA verification failed for feedback submission');
       return res
@@ -57,12 +64,6 @@ export default async function handler(
 
     const db = await getDb();
 
-    // Get IP address and user agent for spam detection
-    const ipAddress =
-      (req.headers['x-forwarded-for'] as string)?.split(',')[0] ||
-      (req.headers['x-real-ip'] as string) ||
-      req.socket.remoteAddress ||
-      'unknown';
     const userAgent = req.headers['user-agent'] || 'unknown';
 
     // Save feedback to database
@@ -75,25 +76,29 @@ export default async function handler(
       userAgent,
     });
 
-    // Send email notification (don't await - fire and forget)
-    sendFeedbackEmail({ email, message, type }).catch((error) => {
-      console.error('Failed to send feedback email:', error);
-    });
+    // Wait for notifications: serverless functions can be frozen as soon as the
+    // response is sent. Failures are logged but don't fail the submission.
+    const notifications: Promise<unknown>[] = [
+      sendFeedbackEmail({ email, message, type }),
+    ];
 
-    const normalizedType = type || 'other';
-    if (normalizedType === 'bug' || normalizedType === 'feature-request') {
-      const issueBody = `${message}\n\n---\nReporter email: ${email}\nType: ${normalizedType}`;
-      const isBug = normalizedType === 'bug';
-      const issueOptions = {
-        labels: ['support-form', isBug ? 'bug' : 'feature-request'],
-        titlePrefix: isBug ? 'Bug' : 'Feature request',
-      };
-      createGithubIssue(message, issueBody, issueOptions).catch((err) => {
-        console.error(
-          `Failed to open GitHub issue for ${normalizedType} feedback:`,
-          err
-        );
-      });
+    if (type === 'bug' || type === 'feature-request') {
+      const isBug = type === 'bug';
+      // The issue tracker may be public, so refer to the stored feedback
+      // instead of including the reporter's email address.
+      const issueBody = `${message}\n\n---\nFeedback ID: ${result.insertedId}\nType: ${type}`;
+      notifications.push(
+        createGithubIssue(message, issueBody, {
+          labels: ['support-form', isBug ? 'bug' : 'feature-request'],
+          titlePrefix: isBug ? 'Bug' : 'Feature request',
+        })
+      );
+    }
+
+    for (const outcome of await Promise.allSettled(notifications)) {
+      if (outcome.status === 'rejected') {
+        console.error('Failed to send feedback notification:', outcome.reason);
+      }
     }
 
     return res.status(200).json({

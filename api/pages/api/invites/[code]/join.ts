@@ -4,6 +4,7 @@ import { withAuth, AuthenticatedRequest } from '../../../../lib/middleware';
 import { GatheringCollection } from '../../../../models/Gathering';
 import { InviteCollection } from '../../../../models/Invite';
 import { ObjectId } from 'mongodb';
+import { tooManyRequests, withinRateLimit } from '../../../../lib/rateLimit';
 
 async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
   if (req.method !== 'POST') {
@@ -17,8 +18,14 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
   }
 
   try {
-    const db = await getDb();
     const userId = req.userId!;
+
+    // Codes are only 6 digits, so limit guessing
+    if (!(await withinRateLimit(`join:${userId}`, 20, 15 * 60))) {
+      return tooManyRequests(res);
+    }
+
+    const db = await getDb();
 
     // Find invite by code
     const invite = await db.collection(InviteCollection).findOne({ code });

@@ -4,18 +4,19 @@ if (!process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET is missing. Please add it to .env.local');
 }
 
+const JWT_SECRET = process.env.JWT_SECRET;
+
 export function generateToken(userId: string): string {
-  return jwt.sign({ userId }, process.env.JWT_SECRET!, {
+  return jwt.sign({ userId }, JWT_SECRET, {
+    algorithm: 'HS256',
     expiresIn: '30d',
   });
 }
 
 export function verifyToken(token: string): { userId: string } {
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET!) as { userId: string };
-    return decoded;
-  } catch (error) {
+  const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
+  if (typeof decoded === 'string' || typeof decoded.userId !== 'string') {
     throw new Error('Invalid token');
   }
+  return { userId: decoded.userId };
 }
-
