@@ -5,7 +5,7 @@ import { verifyRecaptcha } from '../../lib/recaptcha';
 import { sendFeedbackEmail } from '../../lib/email';
 import { z } from 'zod';
 import { createGithubIssue } from '../../lib/github';
-import { getTokenUserId } from '../../lib/middleware';
+import { getSession } from '../../lib/middleware';
 import {
   getClientIp,
   tooManyRequests,
@@ -51,9 +51,9 @@ export default async function handler(
       return tooManyRequests(res);
     }
 
-    // App users already proved they're human by verifying a phone number
+    // The app has no reCAPTCHA; its feedback is only limited by the cap above
     const isHuman =
-      getTokenUserId(req) !== null ||
+      (await getSession(req)) !== null ||
       (Boolean(recaptchaToken) && (await verifyRecaptcha(recaptchaToken!)));
     if (!isHuman) {
       console.error('reCAPTCHA verification failed for feedback submission');

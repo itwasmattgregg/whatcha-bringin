@@ -16,10 +16,16 @@ async function main() {
   await db.collection(InviteCollection).createIndex({ hashedCode: 1 });
   await db.collection(InviteCollection).createIndex({ code: 1 });
 
-  // Last, because it fails if duplicate accounts already exist
-  await db
-    .collection(UserCollection)
-    .createIndex({ phoneNumber: 1 }, { unique: true });
+  const users = db.collection(UserCollection);
+  await users.createIndex({ sessionHashes: 1 });
+  await users.createIndex({ recoveryKeyHashes: 1 });
+
+  // Accounts no longer have phone numbers, and a unique index would treat every
+  // account without one as a duplicate
+  const existing = await users.indexes();
+  if (existing.some((index) => index.name === 'phoneNumber_1')) {
+    await users.dropIndex('phoneNumber_1');
+  }
 
   console.log('Indexes created');
 }

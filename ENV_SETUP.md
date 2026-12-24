@@ -9,13 +9,8 @@ Create a `.env.local` file in the `api/` directory with the following variables:
 MONGODB_URI=mongodb://localhost:27017/whatcha-bringin
 MONGODB_DB_NAME=whatcha-bringin
 
-# JWT
+# Only needed until sign-ins from the old phone number login expire (30 days)
 JWT_SECRET=your-secret-key-here-change-in-production
-
-# Twilio
-TWILIO_ACCOUNT_SID=your-twilio-account-sid
-TWILIO_AUTH_TOKEN=your-twilio-auth-token
-TWILIO_VERIFY_SERVICE_SID=your-verify-service-sid
 
 # Cloudinary
 CLOUDINARY_CLOUD_NAME=your-cloudinary-cloud-name
@@ -40,12 +35,6 @@ FEEDBACK_EMAIL_TO=your-email@gmail.com
 GITHUB_PAT=ghp_yourfinegrainedtoken
 GITHUB_REPO_OWNER=your-github-username-or-org
 GITHUB_REPO_NAME=whatcha-bringin
-
-# Test Account (for app store reviewers - bypasses Twilio)
-# Set these to allow reviewers to test the app without SMS verification
-# Note: Using +1550 instead of +1555 because iOS rejects 555 numbers as invalid
-TEST_PHONE_NUMBER=+15501234567
-TEST_VERIFICATION_CODE=123456
 ```
 
 ## Mobile App
@@ -82,15 +71,6 @@ NEXT_PUBLIC_RECAPTCHA_SITE_KEY=your-recaptcha-site-key
 2. Create a cluster
 3. Get your connection string from the "Connect" button
 4. Replace `<password>` with your database password
-
-### Twilio
-1. Sign up at [Twilio](https://www.twilio.com/)
-2. Get your Account SID and Auth Token from the dashboard
-3. Create a Verify Service:
-   - Go to Twilio Console → Verify → Services
-   - Click "Create new Verify Service"
-   - Copy the Service SID (starts with `VA...`)
-   - This is your `TWILIO_VERIFY_SERVICE_SID`
 
 ### Cloudinary
 1. Sign up at [Cloudinary](https://cloudinary.com/)

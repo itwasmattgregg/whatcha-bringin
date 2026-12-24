@@ -38,7 +38,7 @@ Required for different device sizes:
 Whatcha Bringin keeps potluck planning stress-free, from the first invite to the final dish. Host a gathering in seconds, text your friends the link, and watch every slot fill without endless group chats.
 
 ✨ HIGHLIGHTS
-• Phone-number sign-in—no passwords to remember
+• No sign-up, no passwords—just open the app and go
 • One-tap text invites with smart deep links
 • Live roster of dishes, drinks, and supplies so nothing gets duplicated
 • Claim or add custom items with personal notes (“Grandma’s peach cobbler!”)
@@ -69,18 +69,10 @@ https://whatcha-bringin.app
 ### Privacy Policy URL
 https://whatcha-bringin.app/privacy
 
-## Test Account for App Review
+## App Review
 
-For App Store reviewers to test the app without SMS verification:
-
-**Test Phone Number:** `+15501234567` (or as configured in `TEST_PHONE_NUMBER`)  
-**Verification Code:** `123456` (or as configured in `TEST_VERIFICATION_CODE`)
-
-**Note:** We use `+1550` instead of `+1555` because iOS rejects 555 numbers as invalid.
-
-This test account bypasses Twilio SMS verification and works in production. The credentials are configured via environment variables in the API backend.
-
-**Note:** Include these credentials in the "App Review Information" section of App Store Connect when submitting for review.
+Reviewers don't need a test account. In "App Review Information", turn off
+"Sign-in required" and note that tapping **Get Started** opens the app.
 
 ## Submission Checklist
 
@@ -90,7 +82,6 @@ This test account bypasses Twilio SMS verification and works in production. The 
 - [ ] Keywords
 - [ ] Support URL
 - [ ] Privacy Policy URL
-- [ ] Test account credentials documented for reviewers
 - [ ] App Store Connect account setup
 - [ ] App ID and Bundle ID configured
 - [ ] TestFlight beta testing (optional)

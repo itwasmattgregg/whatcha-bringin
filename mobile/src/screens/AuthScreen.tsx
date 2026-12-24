@@ -1,123 +1,71 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import React from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { useMutation } from '@tanstack/react-query';
-import { authService } from '../services/auth';
-import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-
-type AuthStackParamList = {
-  Auth: undefined;
-  VerifyCode: { phoneNumber: string };
-};
-
-type AuthScreenNavigationProp = NativeStackNavigationProp<AuthStackParamList, 'Auth'>;
+import { useAuth } from '../context/AuthContext';
+import { pickRecoveryKey } from '../services/backup';
 
 export default function AuthScreen() {
-  const [phoneNumber, setPhoneNumber] = useState('');
-  const navigation = useNavigation<AuthScreenNavigationProp>();
-  const insets = useSafeAreaInsets();
-  
-  const sendCodeMutation = useMutation({
-    mutationFn: (phone: string) => authService.sendCode(phone),
-    onSuccess: (_, formattedPhone) => {
-      navigation.navigate('VerifyCode', { phoneNumber: formattedPhone });
-    },
-    onError: (error: any) => {
-      Alert.alert('Error', error.response?.data?.error || 'Failed to send verification code');
-    },
-  });
-  
-  const handleSendCode = () => {
-    if (!phoneNumber.trim()) {
-      Alert.alert('Error', 'Please enter your phone number');
-      return;
-    }
-    
-    // Format phone number to E.164 format
-    // Remove all non-digit characters except +
-    const cleaned = phoneNumber.replace(/[^\d+]/g, '');
-    
-    let formattedPhone: string;
-    
-    // If it already starts with +, return as is
-    if (cleaned.startsWith('+')) {
-      formattedPhone = cleaned;
-    }
-    // If it's a 10-digit US number, add +1
-    else if (/^\d{10}$/.test(cleaned)) {
-      formattedPhone = `+1${cleaned}`;
-    }
-    // If it's an 11-digit number starting with 1, add +
-    else if (/^1\d{10}$/.test(cleaned)) {
-      formattedPhone = `+${cleaned}`;
-    }
-    // If it's already 11+ digits without +, add +
-    else if (/^\d{11,}$/.test(cleaned)) {
-      formattedPhone = `+${cleaned}`;
-    }
-    // Otherwise, try adding +1 for US numbers
-    else {
-      formattedPhone = `+1${cleaned}`;
-    }
-    
-    sendCodeMutation.mutate(formattedPhone);
+  const { start, restore } = useAuth();
+
+  const showError = (error: any) => {
+    Alert.alert(
+      'Error',
+      error.response?.data?.error ||
+        error.message ||
+        'Something went wrong. Please try again.'
+    );
   };
-  
+
+  const startMutation = useMutation({ mutationFn: start, onError: showError });
+
+  const restoreMutation = useMutation({
+    mutationFn: async () => {
+      const recoveryKey = await pickRecoveryKey();
+      if (recoveryKey) {
+        await restore(recoveryKey);
+      }
+    },
+    onError: showError,
+  });
+
+  const isPending = startMutation.isPending || restoreMutation.isPending;
+
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
-      <View style={[styles.content, { paddingTop: insets.top }]}>
-        <Text style={styles.title}>Watcha Bringin</Text>
-        <Text style={styles.subtitle}>Let's get you signed in!</Text>
-        
-        <View style={styles.inputContainer}>
-          <Text style={styles.label}>Phone Number</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="+1 (555) 123-4567"
-            value={phoneNumber}
-            onChangeText={setPhoneNumber}
-            keyboardType="phone-pad"
-            autoComplete="tel"
-            textContentType="telephoneNumber"
-          />
-        </View>
-        
-        <TouchableOpacity
-          style={[styles.button, sendCodeMutation.isPending && styles.buttonDisabled]}
-          onPress={handleSendCode}
-          disabled={sendCodeMutation.isPending}
-        >
-          <Text style={styles.buttonText}>
-            {sendCodeMutation.isPending ? 'Sending...' : 'Send Verification Code'}
-          </Text>
-        </TouchableOpacity>
-      </View>
-    </KeyboardAvoidingView>
+    <View style={styles.container}>
+      <Text style={styles.title}>Watcha Bringin</Text>
+      <Text style={styles.subtitle}>
+        Plan a potluck in seconds. No sign-up needed.
+      </Text>
+
+      <TouchableOpacity
+        style={[styles.button, isPending && styles.buttonDisabled]}
+        onPress={() => startMutation.mutate()}
+        disabled={isPending}
+      >
+        <Text style={styles.buttonText}>
+          {startMutation.isPending ? 'Getting ready...' : 'Get Started'}
+        </Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={styles.restoreButton}
+        onPress={() => restoreMutation.mutate()}
+        disabled={isPending}
+      >
+        <Text style={styles.restoreText}>
+          {restoreMutation.isPending ? 'Restoring...' : 'Restore from a backup'}
+        </Text>
+      </TouchableOpacity>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
-  },
-  content: {
-    flex: 1,
     justifyContent: 'center',
     padding: 20,
+    backgroundColor: '#fff',
   },
   title: {
     fontSize: 36,
@@ -132,29 +80,11 @@ const styles = StyleSheet.create({
     marginBottom: 40,
     textAlign: 'center',
   },
-  inputContainer: {
-    marginBottom: 20,
-  },
-  label: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 8,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 12,
-    padding: 16,
-    fontSize: 16,
-    backgroundColor: '#f9f9f9',
-  },
   button: {
     backgroundColor: '#4CAF50',
     borderRadius: 12,
     padding: 16,
     alignItems: 'center',
-    marginTop: 10,
   },
   buttonDisabled: {
     opacity: 0.6,
@@ -164,5 +94,13 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
+  restoreButton: {
+    marginTop: 12,
+    padding: 12,
+    alignItems: 'center',
+  },
+  restoreText: {
+    color: '#4CAF50',
+    fontSize: 16,
+  },
 });
-

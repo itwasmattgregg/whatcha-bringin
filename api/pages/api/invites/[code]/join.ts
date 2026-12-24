@@ -4,7 +4,11 @@ import { withAuth, AuthenticatedRequest } from '../../../../lib/middleware';
 import { GatheringCollection } from '../../../../models/Gathering';
 import { InviteCollection } from '../../../../models/Invite';
 import { ObjectId } from 'mongodb';
-import { tooManyRequests, withinRateLimit } from '../../../../lib/rateLimit';
+import {
+  getClientIp,
+  tooManyRequests,
+  withinRateLimit,
+} from '../../../../lib/rateLimit';
 
 async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
   if (req.method !== 'POST') {
@@ -20,8 +24,12 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
   try {
     const userId = req.userId!;
 
-    // Codes are only 6 digits, so limit guessing
-    if (!(await withinRateLimit(`join:${userId}`, 20, 15 * 60))) {
+    // Codes are only 6 digits, so limit guessing. Accounts are free to create,
+    // so the per-user limit isn't enough on its own.
+    const allowed =
+      (await withinRateLimit(`join:${userId}`, 20, 15 * 60)) &&
+      (await withinRateLimit(`join:ip:${getClientIp(req)}`, 60, 15 * 60));
+    if (!allowed) {
       return tooManyRequests(res);
     }
 

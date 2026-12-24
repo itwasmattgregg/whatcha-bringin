@@ -1,51 +1,38 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { verifyToken } from './auth';
+import { findSession, type Session } from './auth';
 import { getDb } from './db';
-import { parseObjectId } from './objectId';
-import { UserCollection } from '../models/User';
 
 export interface AuthenticatedRequest extends NextApiRequest {
   userId?: string;
+  session?: Session;
 }
 
-/** User id from a valid bearer token, or null. */
-export function getTokenUserId(req: NextApiRequest): string | null {
+/** Session for the request's bearer token, or null. */
+export async function getSession(req: NextApiRequest): Promise<Session | null> {
   const authHeader = req.headers.authorization;
   if (!authHeader?.startsWith('Bearer ')) {
     return null;
   }
-  try {
-    return verifyToken(authHeader.substring(7)).userId;
-  } catch {
-    return null;
-  }
+  return findSession(await getDb(), authHeader.substring(7));
 }
 
 export function withAuth(
   handler: (req: AuthenticatedRequest, res: NextApiResponse) => Promise<void>
 ) {
   return async (req: AuthenticatedRequest, res: NextApiResponse) => {
-    const userId = getTokenUserId(req);
-    const userObjectId = parseObjectId(userId);
-    if (!userId || !userObjectId) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
-
-    // Tokens outlive deleted accounts, so check the user still exists
+    let session: Session | null;
     try {
-      const db = await getDb();
-      const user = await db
-        .collection(UserCollection)
-        .findOne({ _id: userObjectId }, { projection: { _id: 1 } });
-      if (!user) {
-        return res.status(401).json({ error: 'Unauthorized' });
-      }
+      session = await getSession(req);
     } catch (error) {
       console.error('Error authenticating request:', error);
       return res.status(500).json({ error: 'Internal server error' });
     }
+    if (!session) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
 
-    req.userId = userId;
+    req.session = session;
+    req.userId = session.user._id.toString();
     return handler(req, res);
   };
 }

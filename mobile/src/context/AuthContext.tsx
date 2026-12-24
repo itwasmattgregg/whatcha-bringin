@@ -4,15 +4,31 @@ import { useQueryClient } from '@tanstack/react-query';
 import { User } from '../types';
 import { authService } from '../services/auth';
 import { setUnauthorizedHandler } from '../services/api';
+import { deleteSharedBackup } from '../services/backup';
 import { clearToken, getToken, saveToken } from '../services/tokenStorage';
 
 interface AuthContextType {
   user: User | null;
   token: string | null;
   isLoading: boolean;
-  setAuth: (user: User, token: string) => Promise<void>;
+  start: () => Promise<void>;
+  restore: (recoveryKey: string) => Promise<void>;
   logout: () => Promise<void>;
   deleteAccount: () => Promise<void>;
+}
+
+// Tokens without this are from phone number sign-in
+const SESSION_PREFIX = 'wbs_';
+
+function parseUser(json: string | null): User | null {
+  try {
+    const user = json && JSON.parse(json);
+    return user?._id
+      ? { _id: String(user._id), createdAt: String(user.createdAt || '') }
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -28,39 +44,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
   
   const loadAuth = async () => {
+    deleteSharedBackup();
     try {
-      setIsLoading(true);
-      
-      const [storedToken, storedUser] = await Promise.all([
-        getToken(),
-        AsyncStorage.getItem('user'),
-      ]);
-      
-      if (storedToken && storedUser) {
-        try {
-          const parsedUser = JSON.parse(storedUser);
-          // Ensure user object has correct types and sanitize it
-          if (parsedUser && typeof parsedUser === 'object' && parsedUser._id) {
-            // Create a clean user object with only expected fields
-            const cleanUser: User = {
-              _id: String(parsedUser._id),
-              phoneNumber: String(parsedUser.phoneNumber || ''),
-              name: parsedUser.name ? String(parsedUser.name) : undefined,
-              createdAt: String(parsedUser.createdAt || ''),
-            };
-            setToken(String(storedToken));
-            setUser(cleanUser);
-          } else {
-            // Invalid user data, clear it
-            await clearToken();
-            await AsyncStorage.removeItem('user');
-          }
-        } catch (parseError) {
-          console.error('Error parsing user data:', parseError);
-          // Clear corrupted data
-          await clearToken();
-          await AsyncStorage.removeItem('user');
+      const storedToken = await getToken();
+      if (!storedToken) {
+        return;
+      }
+
+      const storedUser = parseUser(await AsyncStorage.getItem('user'));
+      try {
+        if (!storedToken.startsWith(SESSION_PREFIX)) {
+          const session = await authService.upgradeSession();
+          await setAuth(session.user, session.token);
+          return;
         }
+        if (!storedUser) {
+          // iOS keeps the token when the app is reinstalled, but not the user
+          await setAuth(await authService.getUser(), storedToken);
+          return;
+        }
+      } catch (error) {
+        console.error('Error refreshing session:', error);
+        // If the token was rejected, we've been logged out and it's gone.
+        // Otherwise we're probably offline, so carry on with what we have.
+        if ((await getToken()) !== storedToken) {
+          return;
+        }
+      }
+      if (storedUser) {
+        setToken(storedToken);
+        setUser(storedUser);
       }
     } catch (error) {
       console.error('Error loading auth:', error);
@@ -74,6 +87,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await AsyncStorage.setItem('user', JSON.stringify(user));
     setUser(user);
     setToken(token);
+  };
+  
+  /** Create an account for this phone, unless it already has one. */
+  const start = async () => {
+    const existingToken = await getToken();
+    if (existingToken) {
+      // Loading it failed earlier, probably offline. Don't overwrite the only
+      // key to that account unless the server says it's no longer valid.
+      try {
+        await setAuth(await authService.getUser(), existingToken);
+        return;
+      } catch (error: any) {
+        if (error.response?.status !== 401) {
+          throw error;
+        }
+      }
+    }
+    const session = await authService.createAccount();
+    await setAuth(session.user, session.token);
+  };
+  
+  const restore = async (recoveryKey: string) => {
+    const session = await authService.restoreAccount(recoveryKey);
+    await setAuth(session.user, session.token);
   };
   
   const logout = async () => {
@@ -103,7 +140,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user,
     token,
     isLoading: isLoading === true, // Explicit boolean conversion
-    setAuth,
+    start,
+    restore,
     logout,
     deleteAccount,
   }), [user, token, isLoading]);

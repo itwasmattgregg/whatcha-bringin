@@ -20,31 +20,19 @@ whatcha-bringin/
 - Xcode 26.4+ for local iOS builds
 - npm or yarn
 - MongoDB (local or MongoDB Atlas)
-- Twilio account (for SMS)
 - Cloudinary account (for image storage)
 - Expo CLI (for mobile development)
 
-### Development Testing Tips
+### Accounts
 
-Need to log in as multiple users but only have one physical phone number? In development mode you can bypass Twilio by using *test* phone numbers:
+There is no sign-up. **Get Started** creates an account that belongs to that
+phone, which keeps a random 256-bit session token in secure storage. **Back Up
+Account** saves a file with a recovery key, and **Restore from a backup** uses it
+to sign in on another phone. The database stores only hashes of tokens and keys,
+so a lost account without a backup can't be recovered.
 
-1. Back-end must run with `NODE_ENV=development`.
-2. Use any phone number that starts with `+1550` (for example `+15501234567` or `+15509876543`).
-   - Note: We use `+1550` instead of `+1555` because iOS rejects 555 numbers as invalid.
-3. When prompted for the 6-digit code, enter `123456`. The server will accept it and create a separate account for each unique test number.
-
-This works only in development; production requires real SMS verification unless you configure a production test account (see below).
-
-### Production Test Account (for App Store Reviewers)
-
-To allow app store reviewers to test the app without SMS verification, configure a test account in production:
-
-1. Set `TEST_PHONE_NUMBER` in your API environment variables (e.g., `+15501234567`).
-   - Note: Use `+1550` prefix instead of `+1555` to avoid iOS validation issues.
-2. Set `TEST_VERIFICATION_CODE` in your API environment variables (e.g., `123456`).
-3. The configured phone number will bypass Twilio and accept the configured verification code. Both variables must be set, or the test login is disabled.
-
-**Important:** Include these test credentials in your App Store Connect submission notes for reviewers.
+To test as several users, use several simulators, or log out and tap **Get
+Started** again.
 
 ### Setup
 
@@ -96,10 +84,7 @@ The website will run on `http://localhost:3000` (or next available port)
 
 - `MONGODB_URI` - MongoDB connection string
 - `MONGODB_DB_NAME` - Database name
-- `JWT_SECRET` - Secret key for JWT tokens
-- `TWILIO_ACCOUNT_SID` - Twilio account SID
-- `TWILIO_AUTH_TOKEN` - Twilio auth token
-- `TWILIO_VERIFY_SERVICE_SID` - Twilio Verify service SID
+- `JWT_SECRET` - Only needed until sign-ins from the old phone number login expire (30 days)
 - `CLOUDINARY_CLOUD_NAME` - Cloudinary cloud name
 - `CLOUDINARY_API_KEY` - Cloudinary API key
 - `CLOUDINARY_API_SECRET` - Cloudinary API secret
@@ -157,7 +142,7 @@ The website will run on `http://localhost:3000` (or next available port)
 
 ## Features
 
-- 📱 Phone number authentication with magic codes
+- 📱 No sign-up, with backup files for moving to a new phone
 - 🎉 Create custom gatherings with images, dates, and locations
 - 🍽️ Coordinate food and drink items
 - ✨ Claim items with custom descriptions
@@ -167,7 +152,7 @@ The website will run on `http://localhost:3000` (or next available port)
 ## Tech Stack
 
 - **Mobile**: React Native (Expo), React Navigation, TanStack Query
-- **Backend**: Next.js API Routes, MongoDB, Twilio, Cloudinary
+- **Backend**: Next.js API Routes, MongoDB, Cloudinary
 - **Website**: Next.js, Tailwind CSS
 - **Deployment**: Vercel
 
