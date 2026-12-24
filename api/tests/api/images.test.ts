@@ -1,10 +1,10 @@
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
+import jwt from 'jsonwebtoken';
 import { ObjectId } from 'mongodb';
 import type { NextApiResponse } from 'next';
 import cloudinary, { publicIdFromUrl } from '../../lib/cloudinary';
 import { getDb } from '../../lib/db';
-import { generateToken } from '../../lib/auth';
 import type { AuthenticatedRequest } from '../../lib/middleware';
 import { findUnusedImages } from '../../lib/unusedImages';
 import gatheringHandler from '../../pages/api/gatherings/[id]';
@@ -23,6 +23,7 @@ async function call(
   body?: unknown
 ) {
   let status = 200;
+  const token = jwt.sign({ userId: host.toString() }, process.env.JWT_SECRET!);
   const res = {
     status(code: number) {
       status = code;
@@ -35,7 +36,7 @@ async function call(
   await handler(
     {
       method,
-      headers: { authorization: `Bearer ${generateToken(host.toString())}` },
+      headers: { authorization: `Bearer ${token}` },
       query: { id: id.toString() },
       body,
     } as unknown as AuthenticatedRequest,
