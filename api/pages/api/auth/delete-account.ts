@@ -1,6 +1,7 @@
 import type { NextApiResponse } from 'next';
 import { getDb } from '../../../lib/db';
 import { withAuth, AuthenticatedRequest } from '../../../lib/middleware';
+import { deleteImages } from '../../../lib/cloudinary';
 import { UserCollection } from '../../../models/User';
 import { GatheringCollection } from '../../../models/Gathering';
 import { ItemCollection } from '../../../models/Item';
@@ -19,12 +20,15 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
   try {
     const db = await getDb();
 
-    // 1. Get gathering IDs created by this user (projection for efficiency)
-    const gatheringIds = await db
+    // 1. Get the IDs and images of gatherings created by this user
+    const hostedGatherings = await db
       .collection(GatheringCollection)
-      .find({ hostId: userObjectId }, { projection: { _id: 1 } })
-      .map((g) => g._id)
+      .find(
+        { hostId: userObjectId },
+        { projection: { _id: 1, image: 1, coverImage: 1 } }
+      )
       .toArray();
+    const gatheringIds = hostedGatherings.map((g) => g._id);
 
     // 2. Execute operations in parallel where safe
     // Delete items in user's gatherings, unclaim items, and update invites in parallel
@@ -74,6 +78,9 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       await db
         .collection(GatheringCollection)
         .deleteMany({ hostId: userObjectId });
+      await deleteImages(
+        hostedGatherings.flatMap((g) => [g.image, g.coverImage])
+      );
     }
 
     // 4. Delete the user account (last)
